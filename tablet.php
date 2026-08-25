@@ -257,12 +257,13 @@ body {
 }
 
 .p-brand {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 800;
   color: var(--cc, #22c55e);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  letter-spacing: 0.2px;
 }
 
 .p-notes {
@@ -275,8 +276,9 @@ body {
 }
 
 .p-notes li {
-  font-size: 10px;
-  color: #6b7280;
+  font-size: 11px;
+  font-weight: 700;
+  color: #374151;
   display: flex;
   align-items: center;
   gap: 5px;
