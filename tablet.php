@@ -29,6 +29,9 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   background: #f0f2f5;
   overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 /* ── Category toggle & dropdown ── */
@@ -247,14 +250,15 @@ body {
 .p-name {
   font-size: 15px;
   font-weight: 900;
-  color: #111827;
+  color: #000;
   text-transform: uppercase;
   line-height: 1.2;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.4px;
+  -webkit-text-stroke: 0.3px #000;
 }
 
 .p-brand {
@@ -265,6 +269,7 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   letter-spacing: 0.3px;
+  filter: brightness(0.85);
 }
 
 .p-notes {
@@ -278,8 +283,8 @@ body {
 
 .p-notes li {
   font-size: 13px;
-  font-weight: 700;
-  color: #1f2937;
+  font-weight: 800;
+  color: #111;
   display: flex;
   align-items: center;
   gap: 7px;
