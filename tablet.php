@@ -457,6 +457,36 @@ body {
   justify-content: center;
 }
 
+/* ── Category header (all-products view) ── */
+.cat-header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 6px 10px;
+  border-bottom: 3px solid var(--cc, #22c55e);
+  margin-bottom: 2px;
+}
+
+.cat-header-icon { font-size: 24px; line-height: 1; }
+
+.cat-header-name {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--cc, #22c55e);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  filter: brightness(0.85);
+}
+
+.cat-header-count {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 700;
+  color: #9ca3af;
+  white-space: nowrap;
+}
+
 /* ── Empty state ── */
 #empty {
   display: none;
@@ -533,6 +563,34 @@ function safeImg(url) {
   return '';
 }
 
+function renderCard(p) {
+  var cc   = p.category_color || '#22c55e';
+  var zoom = Math.max(1, parseFloat(p.image_zoom) || 1);
+  var img  = safeImg(p.image_url);
+  var notes = [];
+  if (p.flavor) {
+    notes = p.flavor.split(/[,\/]+/).map(function(s){ return s.trim(); }).filter(Boolean).slice(0, 3);
+  }
+  var notesHtml = notes.length
+    ? '<ul class="p-notes">' + notes.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>'
+    : '';
+  return '<div class="p-card" style="--cc:' + cc + '" onclick="openOv(' + p.id + ')">'
+    + '<div class="p-img-wrap">'
+    + (img ? '<img src="' + img + '" style="--zoom:' + zoom + '" loading="lazy" onerror="this.style.display=\'none\'">'
+           : '<div class="p-no-img">🌬️</div>')
+    + '</div>'
+    + '<div class="p-info">'
+    + '<div class="p-name">' + esc(p.name) + '</div>'
+    + (p.brand ? '<div class="p-brand">' + esc(p.brand) + '</div>' : '')
+    + notesHtml
+    + '<div class="p-meta">'
+    + (p.size  ? '<span class="p-size">' + esc(p.size) + '</span>' : '<span></span>')
+    + '<span class="p-price">€' + parseFloat(p.price).toFixed(2) + '</span>'
+    + '</div>'
+    + '</div>'
+    + '</div>';
+}
+
 function renderGrid(products) {
   var grid = document.getElementById('product-grid');
   var empty = document.getElementById('empty');
@@ -545,33 +603,39 @@ function renderGrid(products) {
   }
   empty.style.display = 'none';
 
-  grid.innerHTML = products.map(function(p) {
-    var cc   = p.category_color || '#22c55e';
-    var zoom = Math.max(1, parseFloat(p.image_zoom) || 1);
-    var img  = safeImg(p.image_url);
-    var notes = [];
-    if (p.flavor) {
-      notes = p.flavor.split(/[,\/]+/).map(function(s){ return s.trim(); }).filter(Boolean).slice(0, 3);
+  if (activeCat !== 0) {
+    grid.innerHTML = products.map(renderCard).join('');
+    return;
+  }
+
+  // All-products view: group by category with headers
+  var groupMap = {};
+  var groupOrder = [];
+  products.forEach(function(p) {
+    var cid = p.category_id || 0;
+    if (!groupMap[cid]) {
+      groupMap[cid] = {
+        name:  p.category_name  || 'Autres',
+        icon:  p.category_icon  || '',
+        color: p.category_color || '#22c55e',
+        items: []
+      };
+      groupOrder.push(cid);
     }
-    var notesHtml = notes.length
-      ? '<ul class="p-notes">' + notes.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>'
-      : '';
-    return '<div class="p-card" style="--cc:' + cc + '" onclick="openOv(' + p.id + ')">'
-      + '<div class="p-img-wrap">'
-      + (img ? '<img src="' + img + '" style="--zoom:' + zoom + '" loading="lazy" onerror="this.style.display=\'none\'">'
-             : '<div class="p-no-img">🌬️</div>')
-      + '</div>'
-      + '<div class="p-info">'
-      + '<div class="p-name">' + esc(p.name) + '</div>'
-      + (p.brand ? '<div class="p-brand">' + esc(p.brand) + '</div>' : '')
-      + notesHtml
-      + '<div class="p-meta">'
-      + (p.size  ? '<span class="p-size">' + esc(p.size) + '</span>' : '<span></span>')
-      + '<span class="p-price">€' + parseFloat(p.price).toFixed(2) + '</span>'
-      + '</div>'
-      + '</div>'
+    groupMap[cid].items.push(p);
+  });
+
+  var html = '';
+  groupOrder.forEach(function(cid) {
+    var g = groupMap[cid];
+    html += '<div class="cat-header" style="--cc:' + g.color + '">'
+      + '<span class="cat-header-icon">' + esc(g.icon) + '</span>'
+      + '<span class="cat-header-name">' + esc(g.name) + '</span>'
+      + '<span class="cat-header-count">' + g.items.length + ' produit' + (g.items.length !== 1 ? 's' : '') + '</span>'
       + '</div>';
-  }).join('');
+    html += g.items.map(renderCard).join('');
+  });
+  grid.innerHTML = html;
 }
 
 function esc(s) {
