@@ -241,15 +241,15 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .p-name {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 900;
   color: #111827;
   text-transform: uppercase;
-  line-height: 1.15;
+  line-height: 1.2;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -257,7 +257,7 @@ body {
 }
 
 .p-brand {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--cc, #22c55e);
   white-space: nowrap;
@@ -265,27 +265,54 @@ body {
   text-overflow: ellipsis;
 }
 
+.p-notes {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  padding: 2px 0;
+}
+
+.p-notes li {
+  font-size: 10px;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.3;
+}
+
+.p-notes li::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cc, #22c55e);
+  flex-shrink: 0;
+}
+
 .p-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 6px;
   gap: 6px;
 }
 
 .p-size {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--cc, #22c55e);
   border: 1.5px solid var(--cc, #22c55e);
   border-radius: 20px;
-  padding: 2px 8px;
+  padding: 2px 7px;
   white-space: nowrap;
 }
 
 .p-price {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 900;
   color: #fff;
   background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(0,0,0,.3)), var(--cc, #22c55e);
@@ -513,6 +540,13 @@ function renderGrid(products) {
     var cc   = p.category_color || '#22c55e';
     var zoom = Math.max(1, parseFloat(p.image_zoom) || 1);
     var img  = safeImg(p.image_url);
+    var notes = [];
+    if (p.flavor) {
+      notes = p.flavor.split(/[,\/]+/).map(function(s){ return s.trim(); }).filter(Boolean).slice(0, 3);
+    }
+    var notesHtml = notes.length
+      ? '<ul class="p-notes">' + notes.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>'
+      : '';
     return '<div class="p-card" style="--cc:' + cc + '" onclick="openOv(' + p.id + ')">'
       + '<div class="p-img-wrap">'
       + (img ? '<img src="' + img + '" style="--zoom:' + zoom + '" loading="lazy" onerror="this.style.display=\'none\'">'
@@ -521,6 +555,7 @@ function renderGrid(products) {
       + '<div class="p-info">'
       + '<div class="p-name">' + esc(p.name) + '</div>'
       + (p.brand ? '<div class="p-brand">' + esc(p.brand) + '</div>' : '')
+      + notesHtml
       + '<div class="p-meta">'
       + (p.size  ? '<span class="p-size">' + esc(p.size) + '</span>' : '<span></span>')
       + '<span class="p-price">€' + parseFloat(p.price).toFixed(2) + '</span>'
