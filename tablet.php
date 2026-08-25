@@ -237,15 +237,15 @@ body {
 }
 
 .p-info {
-  padding: 10px 12px 12px;
+  padding: 12px 14px 14px;
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .p-name {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 900;
   color: #111827;
   text-transform: uppercase;
@@ -254,41 +254,42 @@ body {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  letter-spacing: 0.3px;
 }
 
 .p-brand {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   color: var(--cc, #22c55e);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.3px;
 }
 
 .p-notes {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   flex: 1;
   padding: 2px 0;
 }
 
 .p-notes li {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  color: #374151;
+  color: #1f2937;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
   line-height: 1.3;
 }
 
 .p-notes li::before {
   content: '';
-  width: 5px;
-  height: 5px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--cc, #22c55e);
   flex-shrink: 0;
@@ -299,28 +300,29 @@ body {
   align-items: center;
   justify-content: space-between;
   margin-top: auto;
-  padding-top: 6px;
-  gap: 6px;
+  padding-top: 8px;
+  gap: 8px;
 }
 
 .p-size {
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 800;
   color: var(--cc, #22c55e);
-  border: 1.5px solid var(--cc, #22c55e);
+  border: 2px solid var(--cc, #22c55e);
   border-radius: 20px;
-  padding: 2px 7px;
+  padding: 3px 10px;
   white-space: nowrap;
 }
 
 .p-price {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 900;
   color: #fff;
   background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(0,0,0,.3)), var(--cc, #22c55e);
-  border-radius: 8px;
-  padding: 3px 9px;
+  border-radius: 10px;
+  padding: 4px 12px;
   white-space: nowrap;
+  letter-spacing: 0.5px;
 }
 
 /* ── Detail overlay ── */
