@@ -214,6 +214,22 @@ if ($method === 'POST' && $action === 'bulk_price') {
     exit;
 }
 
+// ── POST — bulk change category ──────────────────
+if ($method === 'POST' && $action === 'bulk_category') {
+    if (!isset($_SESSION['admin'])) { http_response_code(403); exit; }
+    $data   = json_decode(file_get_contents('php://input'), true);
+    $ids    = array_map('intval', $data['ids'] ?? []);
+    $catId  = (int)($data['category_id'] ?? 0);
+    if ($ids && $catId > 0) {
+        $db = getDB();
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $db->prepare("UPDATE products SET category_id=? WHERE id IN ($ph)");
+        $stmt->execute(array_merge([$catId], $ids));
+    }
+    echo json_encode(['ok' => true]);
+    exit;
+}
+
 // ── POST — reorder products ───────────────────────
 if ($method === 'POST' && $action === 'reorder') {
     if (!isset($_SESSION['admin'])) { http_response_code(403); exit; }

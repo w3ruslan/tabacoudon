@@ -216,6 +216,7 @@ function adminProductNotes(array $p): array {
     <button class="bulk-btn bulk-show"  onclick="bulkSetActive(1)">👁️ Afficher</button>
     <button class="bulk-btn bulk-hide"  onclick="bulkSetActive(0)">🙈 Masquer</button>
     <button class="bulk-btn bulk-price" onclick="bulkPricePrompt()">💶 Changer prix</button>
+    <button class="bulk-btn" style="background:#6d28d9;color:#fff;border-color:#6d28d9" onclick="bulkCatPrompt()">🏷️ Changer catégorie</button>
     <button class="bulk-btn bulk-del"   onclick="bulkDelete()">🗑️ Supprimer</button>
     <button class="bulk-btn" style="background:#1a1a2e;color:#fff;border-color:#1a1a2e" onclick="bulkExportPDF()">PDF</button>
     <button class="bulk-btn" style="background:#0f766e;color:#fff;border-color:#0f766e" onclick="bulkExportTV()">TV Export</button>
@@ -1154,6 +1155,31 @@ async function applyBulkPrice() {
   location.reload();
 }
 
+// ─── Bulk Category ───────────────────────────────
+function bulkCatPrompt() {
+  const ids = getSelectedIds();
+  if (!ids.length) return;
+  document.getElementById('bulkCatModal').style.display = 'flex';
+  document.getElementById('bulkCatDesc').textContent = ids.length + ' produit(s) sélectionné(s)';
+}
+
+function closeBulkCat() {
+  document.getElementById('bulkCatModal').style.display = 'none';
+}
+
+async function applyBulkCat() {
+  const ids   = getSelectedIds();
+  const catId = parseInt(document.getElementById('bulkCatSelect').value);
+  if (!ids.length || isNaN(catId)) return;
+  await adminFetch('../api/products.php?action=bulk_category', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, category_id: catId })
+  });
+  closeBulkCat();
+  location.reload();
+}
+
 // ─── Admin Barcode Scanner ───────────────────────
 let adminScanner = null;
 
@@ -1400,6 +1426,22 @@ async function loadImageFromUrl() {
 </script>
 
 <!-- Bulk Price Modal -->
+<div id="bulkCatModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:16px;padding:28px;width:340px;box-shadow:0 20px 60px rgba(0,0,0,.3);">
+    <h3 style="margin:0 0 16px;font-size:18px;">🏷️ Changer la catégorie</h3>
+    <p style="margin:0 0 16px;font-size:13px;color:#666;" id="bulkCatDesc"></p>
+    <select id="bulkCatSelect" style="width:100%;padding:12px;border:2px solid #e8e8e8;border-radius:10px;font-size:15px;font-weight:600;margin-bottom:20px;outline:none;">
+      <?php foreach ($categories as $cat): ?>
+      <option value="<?= (int)$cat['id'] ?>"><?= h($cat['icon'] ?? '') ?> <?= h($cat['name']) ?></option>
+      <?php endforeach; ?>
+    </select>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button onclick="closeBulkCat()" style="padding:10px 20px;background:#f5f5f5;border:none;border-radius:8px;cursor:pointer;font-weight:600;">Annuler</button>
+      <button onclick="applyBulkCat()" style="padding:10px 20px;background:#6d28d9;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:700;">Appliquer</button>
+    </div>
+  </div>
+</div>
+
 <div id="bulkPriceModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center;">
   <div style="background:#fff;border-radius:16px;padding:28px;width:320px;box-shadow:0 20px 60px rgba(0,0,0,.3);">
     <h3 style="margin:0 0 16px;font-size:18px;">💶 Changer le prix</h3>
