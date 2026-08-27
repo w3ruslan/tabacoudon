@@ -271,7 +271,7 @@ function applySort() {
   var empty = document.getElementById('emptyState');
   updateProductCount(sorted.length);
   if (!sorted.length) { grid.style.display='none'; empty.style.display='block'; return; }
-  grid.innerHTML = sorted.map(renderCard).join('');
+  grid.innerHTML = (currentCat === 0 && !currentSort && !ql) ? renderWithGroups(sorted) : sorted.map(renderCard).join('');
   grid.style.display = 'grid';
   empty.style.display = 'none';
   initBarcodes();
@@ -312,7 +312,7 @@ function loadProducts(catId) {
       var sorted = getSortedProducts(products);
       updateProductCount(sorted.length);
       if (!sorted.length) { empty.style.display = 'block'; return; }
-      grid.innerHTML     = sorted.map(renderCard).join('');
+      grid.innerHTML     = (catId === 0 && !currentSort) ? renderWithGroups(sorted) : sorted.map(renderCard).join('');
       grid.style.display = 'grid';
       initBarcodes();
     });
@@ -339,8 +339,8 @@ function filterProducts(query) {
     grid.style.display  = 'none';
     empty.style.display = 'block';
   } else {
-    grid.innerHTML     = sorted.map(renderCard).join('');
-    grid.style.display = 'grid';
+    grid.innerHTML      = (currentCat === 0 && !currentSort && !q) ? renderWithGroups(sorted) : sorted.map(renderCard).join('');
+    grid.style.display  = 'grid';
     empty.style.display = 'none';
     initBarcodes();
   }
@@ -351,6 +351,35 @@ function clearSearch() {
   input.value = '';
   filterProducts('');
   input.focus();
+}
+
+function renderWithGroups(products) {
+  var groupMap = {};
+  var groupOrder = [];
+  products.forEach(function(p) {
+    var key = p.category_id || 0;
+    if (!groupMap[key]) {
+      groupMap[key] = {
+        name:  p.category_name || 'Autres',
+        icon:  p.category_icon || '',
+        color: safeColor(catColors[p.category_name]),
+        items: []
+      };
+      groupOrder.push(key);
+    }
+    groupMap[key].items.push(p);
+  });
+  var html = '';
+  groupOrder.forEach(function(key) {
+    var g = groupMap[key];
+    html += '<div class="cat-divider" style="--cc:' + g.color + '">'
+      + '<span class="cat-divider-icon">' + escapeHtml(g.icon) + '</span>'
+      + '<span class="cat-divider-name">' + escapeHtml(g.name) + '</span>'
+      + '<span class="cat-divider-count">' + g.items.length + ' produit' + (g.items.length !== 1 ? 's' : '') + '</span>'
+      + '</div>';
+    html += g.items.map(renderCard).join('');
+  });
+  return html;
 }
 
 function renderCard(p) {

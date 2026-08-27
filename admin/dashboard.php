@@ -270,6 +270,7 @@ function adminProductNotes(array $p): array {
 
   <!-- Product card grid -->
   <div class="prod-grid" id="productTableBody">
+    <?php $prevCatId = -1; ?>
     <?php foreach ($products as $p): ?>
     <?php
       $imgSrc = $p['image_url'] ?? '';
@@ -281,7 +282,14 @@ function adminProductNotes(array $p): array {
       $brand = trim((string)($p['brand'] ?? ''));
       $size = trim((string)($p['size'] ?? ''));
       $barcode = trim((string)($p['barcode'] ?? ''));
+      $thisCatId = (int)($p['category_id'] ?? 0);
     ?>
+    <?php if ($thisCatId !== $prevCatId): $prevCatId = $thisCatId; ?>
+    <div class="admin-cat-divider" data-divider-cat="<?= $thisCatId ?>" style="--cc:<?= h($p['cat_color'] ?? '#22c55e') ?>">
+      <span style="font-size:22px;line-height:1"><?= h($p['cat_icon'] ?? '') ?></span>
+      <span style="font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.5px;color:var(--cc,#22c55e)"><?= h($p['cat_name'] ?? 'Autres') ?></span>
+    </div>
+    <?php endif; ?>
     <div class="admin-card <?= $p['active'] ? '' : 'inactive' ?>" id="row-<?= (int)$p['id'] ?>" data-id="<?= (int)$p['id'] ?>" data-cat="<?= (int)($p['category_id'] ?? 0) ?>" data-name="<?= h(strtolower($name.' '.($p['flavor']??'').' '.$brand.' '.($p['cat_name']??''))) ?>">
       <div class="admin-card-tools" aria-label="Actions admin">
         <div class="admin-card-tool-left">
@@ -567,6 +575,11 @@ function filterAdminCards() {
     card.style.setProperty('display', visible ? 'flex' : 'none', 'important');
     if (visible) shown++;
   });
+  // Show dividers only when viewing all products with no search
+  var showDividers = adminActiveCat === 0 && !q;
+  document.querySelectorAll('.admin-cat-divider').forEach(function(div) {
+    div.style.display = showDividers ? 'flex' : 'none';
+  });
   var cnt = document.getElementById('adminVisibleCount');
   if (cnt) cnt.textContent = shown + ' produit(s)';
   updateBulkBar();
@@ -578,6 +591,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   Sortable.create(document.getElementById('productTableBody'), {
     handle: '.admin-storefront-card',
+    filter: '.admin-cat-divider',
     animation: 150,
     ghostClass: 'sortable-ghost',
     onEnd: async function() {

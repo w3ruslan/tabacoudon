@@ -340,6 +340,32 @@ body {
   font-size: 16px;
 }
 
+/* ── Category divider (all-products view) ── */
+.cat-divider {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 4px 12px;
+  border-bottom: 3px solid var(--cc, #22c55e);
+  margin-bottom: 4px;
+}
+.cat-divider-icon { font-size: 24px; line-height: 1; }
+.cat-divider-name {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--cc, #22c55e);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.cat-divider-count {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 /* ── Product Card ──────────────────────────── */
 .product-card {
   background: var(--card);

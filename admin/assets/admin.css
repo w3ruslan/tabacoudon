@@ -143,6 +143,16 @@ body {
   gap: 18px !important;
 }
 
+.admin-cat-divider {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 4px 10px;
+  border-bottom: 3px solid var(--cc, #22c55e);
+  margin-bottom: 2px;
+}
+
 .admin-card {
   position: relative;
   background: transparent;
