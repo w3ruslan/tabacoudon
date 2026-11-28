@@ -663,6 +663,7 @@ async function toggleSingleActive(id, currentActive) {
   }
 }
 let selectedImgUrl = '';
+let imgFormToken   = 0; // change à chaque ouverture du formulaire
 let isEditing      = false;
 let aiData         = null;
 let barcodeCheckTimer = null;
@@ -719,6 +720,7 @@ function openAddModal() {
   document.getElementById('modalTitle').textContent = 'Ajouter un produit';
   document.getElementById('editId').value = '';
   selectedImgUrl = '';
+  imgFormToken++;
   clearForm();
   showStep('step2');
   document.getElementById('modal').style.display = 'flex';
@@ -916,6 +918,7 @@ async function selectImg(url, query) {
   document.getElementById('fPrice').focus();
 
   // Save image to server in background
+  const token = imgFormToken;
   try {
     const res  = await adminFetch('../api/save_image.php', {
       method:  'POST',
@@ -923,6 +926,7 @@ async function selectImg(url, query) {
       body:    JSON.stringify({ url }),
     });
     const json = await res.json();
+    if (token !== imgFormToken || selectedImgUrl !== url) return; // autre produit ouvert entre-temps
     if (json.path) {
       selectedImgUrl = json.path;
       document.getElementById('selectedImg').src = '../' + json.path;
@@ -947,6 +951,11 @@ function copyProduct(p) {
   document.getElementById('modalTitle').textContent = 'Copier le produit';
   document.getElementById('editId').value = '';
   fillProductForm(p, false);
+  const st = document.getElementById('imgUrlStatus');
+  if (st && p.image_url) {
+    st.textContent = '⚠️ Photo copiée du produit d\'origine — changez-la si besoin.';
+    st.style.color = '#d97706';
+  }
   setTimeout(() => document.getElementById('fName').focus(), 100);
 }
 
@@ -970,6 +979,7 @@ function fillProductForm(p, keepBarcode) {
   var zoomEl = document.getElementById('fZoom');
   if (zoomEl) { var zv = parseFloat(p.image_zoom) || 1; zoomEl.value = zv; updateZoomDisplay(zv); }
 
+  imgFormToken++;
   selectedImgUrl = p.image_url || '';
   const imgEl = document.getElementById('selectedImg');
   const ph    = document.getElementById('imgPlaceholder');
@@ -1000,6 +1010,18 @@ async function saveProduct() {
   const btn = document.getElementById('saveBtn');
   btn.disabled    = true;
   btn.textContent = '⏳ Enregistrement...';
+
+  if (selectedImgUrl.startsWith('http')) {
+    try {
+      const r = await adminFetch('../api/save_image.php', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ url: selectedImgUrl }),
+      });
+      const j = await r.json();
+      if (j.path) selectedImgUrl = j.path;
+    } catch (e) { /* URL externe conservée */ }
+  }
 
   const id     = document.getElementById('editId').value;
   const method = id ? 'PUT' : 'POST';
@@ -1335,10 +1357,12 @@ document.addEventListener('DOMContentLoaded', function() {
 function previewImageUrl(val) {
   const imgEl = document.getElementById('selectedImg');
   const ph    = document.getElementById('imgPlaceholder');
+  val = (val || '').trim();
   if (val && val.startsWith('http')) {
     imgEl.src           = val;
     imgEl.style.display = 'block';
     ph.style.display    = 'none';
+    selectedImgUrl      = val; // l'image affichée = l'image enregistrée
   } else if (val && val.startsWith('uploads/')) {
     imgEl.src           = '../' + val;
     imgEl.style.display = 'block';
@@ -1348,6 +1372,7 @@ function previewImageUrl(val) {
     imgEl.src           = '';
     imgEl.style.display = 'none';
     ph.style.display    = '';
+    if (!val) selectedImgUrl = '';
   }
 }
 
@@ -1360,10 +1385,12 @@ async function uploadLocalImage(input) {
 
   const fd = new FormData();
   fd.append('image', file);
+  const token = imgFormToken;
 
   try {
     const res  = await adminFetch('../api/upload_image.php', { method: 'POST', body: fd });
     const json = await res.json();
+    if (token !== imgFormToken) { input.value = ''; return; } // autre produit ouvert entre-temps
     if (json.path) {
       const imgEl = document.getElementById('selectedImg');
       const ph    = document.getElementById('imgPlaceholder');
@@ -1416,6 +1443,7 @@ async function loadImageFromUrl() {
   selectedImgUrl      = url;
 
   // Save to server in background
+  const token = imgFormToken;
   try {
     const res  = await adminFetch('../api/save_image.php', {
       method:  'POST',
@@ -1423,6 +1451,7 @@ async function loadImageFromUrl() {
       body:    JSON.stringify({ url }),
     });
     const json = await res.json();
+    if (token !== imgFormToken || selectedImgUrl !== url) return; // autre produit ouvert entre-temps
     if (json.path) {
       selectedImgUrl      = json.path;
       imgEl.src           = '../' + json.path;
