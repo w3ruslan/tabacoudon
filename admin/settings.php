@@ -10,7 +10,6 @@ $settings = [];
 foreach ($rows as $r) $settings[$r['key']] = $r['value'];
 
 // Fallbacks from config.php
-$wa     = $settings['whatsapp_number'] ?? WHATSAPP_NUMBER;
 $sname  = $settings['shop_name']       ?? SHOP_NAME;
 $stag   = $settings['shop_tagline']    ?? SHOP_TAGLINE;
 ?>
@@ -112,18 +111,6 @@ $stag   = $settings['shop_tagline']    ?? SHOP_TAGLINE;
     <h1>⚙️ Paramètres</h1>
   </div>
 
-  <!-- WhatsApp -->
-  <div class="settings-card">
-    <h3>📱 WhatsApp</h3>
-    <div class="settings-group">
-      <label>Numéro WhatsApp</label>
-      <input type="text" id="waNumber" value="<?= htmlspecialchars($wa) ?>" placeholder="ex: 905551234567">
-      <div class="settings-hint">Format : indicatif pays + numéro, sans + ni espaces. Ex : 33612345678 (France)</div>
-    </div>
-    <button class="btn-save-settings" onclick="saveSettings()">💾 Enregistrer</button>
-    <span class="save-feedback" id="saveFeedback">✅ Enregistré !</span>
-  </div>
-
   <!-- Shop info -->
   <div class="settings-card">
     <h3>🏪 Informations du magasin</h3>
@@ -136,7 +123,7 @@ $stag   = $settings['shop_tagline']    ?? SHOP_TAGLINE;
       <input type="text" id="shopTagline" value="<?= htmlspecialchars($stag) ?>" placeholder="Votre spécialiste e-liquid OUDON">
     </div>
     <button class="btn-save-settings" onclick="saveSettings()">💾 Enregistrer</button>
-    <span class="save-feedback" id="saveFeedback2">✅ Enregistré !</span>
+    <span class="save-feedback" id="saveFeedback">✅ Enregistré !</span>
   </div>
 </div>
 
@@ -144,7 +131,6 @@ $stag   = $settings['shop_tagline']    ?? SHOP_TAGLINE;
 const CSRF_TOKEN = <?= json_encode(csrfToken(), JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 async function saveSettings() {
   const body = {
-    whatsapp_number: document.getElementById('waNumber').value.trim(),
     shop_name:       document.getElementById('shopName').value.trim(),
     shop_tagline:    document.getElementById('shopTagline').value.trim(),
   };
@@ -156,7 +142,7 @@ async function saveSettings() {
     });
     const json = await res.json();
     if (json.ok) {
-      ['saveFeedback','saveFeedback2'].forEach(id => {
+      ['saveFeedback'].forEach(id => {
         const el = document.getElementById(id);
         el.classList.add('show');
         setTimeout(() => el.classList.remove('show'), 2500);

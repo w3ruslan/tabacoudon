@@ -34,7 +34,7 @@ verifyCsrf();
 
 if ($method === 'POST') {
     $data = json_decode(file_get_contents('php://input'), true);
-    $allowed = ['whatsapp_number', 'shop_name', 'shop_tagline'];
+    $allowed = ['shop_name', 'shop_tagline'];
     $saved = [];
     foreach ($allowed as $k) {
         if (isset($data[$k])) {

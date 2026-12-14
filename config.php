@@ -28,7 +28,6 @@ define('ADMIN_PASSWORD', envValue('ADMIN_PASSWORD', 'admin123')); // Legacy fall
 
 define('SHOP_NAME',    envValue('SHOP_NAME', 'Tabacoudon'));
 define('SHOP_TAGLINE', envValue('SHOP_TAGLINE', 'Votre spécialiste e-liquid OUDON'));
-define('WHATSAPP_NUMBER', envValue('WHATSAPP_NUMBER', '33612345678'));
 
 define('GROQ_API_KEY',   envValue('GROQ_API_KEY'));
 define('GEMINI_API_KEY', envValue('GEMINI_API_KEY'));

@@ -1,6 +1,6 @@
 # Tabacoudon
 
-Catalogue PHP/MySQL pour produits e-liquide avec espace admin, gestion des catégories, recherche d'images, aide IA, panier WhatsApp et impression d'étiquettes.
+Catalogue PHP/MySQL pour produits e-liquide avec espace admin, gestion des catégories, recherche d'images, aide IA et impression d'étiquettes. Le site public est un catalogue (style « vieux journal »), sans commande en ligne.
 
 ## Installation
 

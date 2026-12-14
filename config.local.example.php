@@ -11,7 +11,6 @@ return [
 
     'SHOP_NAME' => 'Tabacoudon',
     'SHOP_TAGLINE' => 'Votre spécialiste e-liquid OUDON',
-    'WHATSAPP_NUMBER' => '33612345678',
 
     'GROQ_API_KEY' => '',
     'GEMINI_API_KEY' => '',
