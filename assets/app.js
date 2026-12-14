@@ -85,10 +85,8 @@ function loadCategories() {
 function switchCat(catId, btn) {
   document.querySelectorAll('.cat-btn').forEach(function(b){ b.classList.remove('active'); });
   btn.classList.add('active');
+  if (btn.scrollIntoView) btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
   currentCat = catId;
-  var label = document.getElementById('catToggleLabel');
-  if (label) label.textContent = catId === 0 ? 'Catégories' : btn.textContent.trim();
-  closeCatMenu();
   loadProducts(catId);
 }
 
@@ -134,19 +132,6 @@ function applySort() {
   empty.style.display = 'none';
 }
 
-function toggleCatMenu() {
-  var d = document.getElementById('catDropdown');
-  var b = document.getElementById('catBackdrop');
-  d.classList.toggle('open');
-  b.classList.toggle('open');
-}
-
-function closeCatMenu() {
-  var d = document.getElementById('catDropdown');
-  var b = document.getElementById('catBackdrop');
-  if (d) d.classList.remove('open');
-  if (b) b.classList.remove('open');
-}
 
 function loadProducts(catId) {
   var loading = document.getElementById('loading');
@@ -239,6 +224,13 @@ function renderWithGroups(products) {
   return html;
 }
 
+// « Nouveau » : article ajouté depuis moins de 45 jours
+function isNew(p) {
+  if (!p.created_at) return false;
+  var t = Date.parse(String(p.created_at).replace(' ', 'T'));
+  return !isNaN(t) && (Date.now() - t) < 45 * 86400000;
+}
+
 function renderCard(p) {
   var imageUrl = safeImageUrl(p.image_url);
   var name     = escapeHtml(p.name || '');
@@ -256,6 +248,7 @@ function renderCard(p) {
 
   return '<article class="tc-card" data-id="' + escapeHtml(p.id) + '" style="--img-zoom:' + zoom + '">'
     + (p.sur_commande ? '<span class="tc-pin">Sur commande</span>' : '')
+    + (isNew(p) ? '<span class="tc-new">Nouveau !</span>' : '')
     + '<div class="tc-product-visual">' + imgHtml + '</div>'
     + '<h3 class="tc-card-name">' + name + '</h3>'
     + (flavor ? '<div class="tc-flavor">' + flavor + '</div>' : '')

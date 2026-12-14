@@ -80,14 +80,7 @@ function ageDecline() {
     <button class="search-clear" id="searchClear" onclick="clearSearch()" style="display:none" aria-label="Effacer">✕</button>
   </div>
   <div class="tools-btns">
-    <div class="cat-wrap">
-      <button class="btn" id="catToggle" onclick="toggleCatMenu()"><span id="catToggleLabel">Catégories</span> ▾</button>
-      <nav class="cat-dropdown" id="catDropdown">
-        <button class="cat-btn active" data-cat="0" onclick="switchCat(0, this)">Tous les produits</button>
-        <div id="catButtons"></div>
-      </nav>
-      <div class="cat-backdrop" id="catBackdrop" onclick="closeCatMenu()"></div>
-    </div>
+    <a class="btn" href="#boutique">Horaires &amp; adresse</a>
     <select id="sortSelect" class="btn sort-select" onchange="applySort()" aria-label="Trier">
       <option value="">Tri : par défaut</option>
       <option value="name">Nom A→Z</option>
@@ -96,6 +89,11 @@ function ageDecline() {
     </select>
   </div>
 </div>
+
+<!-- ══ RUBRIQUES (catégories) ══ -->
+<nav class="cat-chips no-print" id="catButtons" aria-label="Catégories">
+  <button class="cat-btn active" data-cat="0" onclick="switchCat(0, this)">Tout</button>
+</nav>
 
 <!-- ══ À LA UNE ══ -->
 <section id="une" class="une" style="display:none"></section>
@@ -110,6 +108,32 @@ function ageDecline() {
   </div>
   <div id="productGrid" class="product-grid" style="display:none"></div>
 </main>
+
+<!-- ══ LA BOUTIQUE ══ -->
+<section class="boutique" id="boutique">
+  <h2 class="boutique-title">Où nous trouver</h2>
+  <div class="boutique-grid">
+    <div class="boutique-col">
+      <div class="boutique-kick">L'adresse</div>
+      <p class="boutique-big">57 rue Alphonse Fouschard<br>44521 Oudon</p>
+      <a class="btn btn-fill" id="mapsBtn" href="https://www.google.com/maps/search/?api=1&amp;query=57+rue+Alphonse+Fouschard+44521+Oudon" target="_blank" rel="noopener">Itinéraire ›</a>
+    </div>
+    <div class="boutique-col">
+      <div class="boutique-kick">Horaires d'ouverture</div>
+      <table class="hours">
+        <tr><td>Lundi – Vendredi</td><td>7h – 21h</td></tr>
+        <tr><td>Samedi</td><td>8h30 – 21h</td></tr>
+        <tr><td>Dimanche</td><td>8h30 – 21h</td></tr>
+        <tr><td>Jours fériés</td><td>8h30 – 21h</td></tr>
+      </table>
+    </div>
+    <div class="boutique-col">
+      <div class="boutique-kick">Une question ?</div>
+      <p class="boutique-big"><a href="tel:+33753753545">07 53 75 35 45</a></p>
+      <p class="boutique-note">Tous les articles sont en vente au comptoir. Un produit manque ? Nous le commandons pour vous.</p>
+    </div>
+  </div>
+</section>
 
 <footer class="site-footer no-print">
   <p><?= htmlspecialchars(SHOP_NAME) ?> · Oudon · © <?= date('Y') ?> — Vente réservée aux personnes majeures</p>
