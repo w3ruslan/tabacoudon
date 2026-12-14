@@ -261,16 +261,16 @@
   function buildDeck() {
     var pool = products.filter(function (p) { return imgUrl(p) && parseFloat(p.price) > 0; });
     var fresh = shuffle(pool.filter(isNew));
-    var others = shuffle(pool.filter(function (p) { return !isNew(p); }))
-      .sort(function (a, b) { return (b.description ? 1 : 0) - (a.description ? 1 : 0); });
-    // Les nouveautés reviennent plus souvent
-    var mix = [], i = 0, j = 0;
-    while (j < others.length || (i < fresh.length && mix.length < 6)) {
-      if (fresh.length && mix.length % 3 === 0) { mix.push(fresh[i % fresh.length]); i++; }
-      else if (j < others.length) mix.push(others[j++]);
-      else break;
-      if (mix.length > 60) break;
-    }
+    var others = shuffle(pool.filter(function (p) { return !isNew(p); }));
+    // Chaque tour montre TOUS les produits une fois ; une nouveauté revient après chaque 4 produits
+    var mix = [], i = 0;
+    if (!others.length) mix = fresh.slice();
+    others.forEach(function (p, j) {
+      mix.push(p);
+      if (fresh.length && j % 4 === 3) mix.push(fresh[i++ % fresh.length]);
+    });
+    // Les nouveautés jamais tirées ci-dessus passent quand même au moins une fois
+    for (; i < fresh.length; i++) mix.splice(Math.floor(Math.random() * (mix.length + 1)), 0, fresh[i]);
     var infos = ['count', 'hours', 'cats'];
     if (fresh.length) infos.splice(1, 0, 'new');
     deck = [];
