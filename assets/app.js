@@ -224,11 +224,9 @@ function renderWithGroups(products) {
   return html;
 }
 
-// « Nouveau » : article ajouté depuis moins de 45 jours
 function isNew(p) {
-  if (!p.created_at) return false;
-  var t = Date.parse(String(p.created_at).replace(' ', 'T'));
-  return !isNaN(t) && (Date.now() - t) < 45 * 86400000;
+  // « Nouveau » est choisi à la main dans l'admin
+  return String(p.nouveau) === '1';
 }
 
 function renderCard(p) {

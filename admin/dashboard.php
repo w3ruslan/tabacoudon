@@ -10,7 +10,7 @@ $total      = count($products);
 $active     = count(array_filter($products, fn($p) => $p['active']));
 $hiddenCnt  = $total - $active;
 $newLimit   = time() - 45 * 86400;
-$newCnt     = count(array_filter($products, fn($p) => strtotime((string)($p['created_at'] ?? '')) >= $newLimit));
+$newCnt     = count(array_filter($products, fn($p) => !empty($p['nouveau'])));
 function adminPrice($v): string {
     return ($v !== null && $v !== '' && (float)$v > 0) ? number_format((float)$v, 2, ',', ' ') . ' €' : '';
 }
@@ -207,6 +207,9 @@ function adminProductNotes(array $p): array {
             <?= h($c['name']) ?> <small><?= $cnt ?></small>
           </button>
         <?php endforeach; ?>
+        <?php if ($newCnt): ?>
+        <button class="admin-cat-tab tab-new" data-cat="new" onclick="filterAdminCat('new',this)">Nouveautés <small><?= $newCnt ?></small></button>
+        <?php endif; ?>
         <?php if ($hiddenCnt): ?>
         <button class="admin-cat-tab tab-hidden" data-cat="hidden" onclick="filterAdminCat('hidden',this)">Masqués <small><?= $hiddenCnt ?></small></button>
         <?php endif; ?>
@@ -219,6 +222,8 @@ function adminProductNotes(array $p): array {
     <span id="bulkCount">0 sélectionné(s)</span>
     <button class="bulk-btn bulk-show"  onclick="bulkSetActive(1)">👁️ Afficher</button>
     <button class="bulk-btn bulk-hide"  onclick="bulkSetActive(0)">🙈 Masquer</button>
+    <button class="bulk-btn" onclick="bulkSetNouveau(1)">★ Nouveau</button>
+    <button class="bulk-btn" onclick="bulkSetNouveau(0)">☆ Plus nouveau</button>
     <button class="bulk-btn bulk-price" onclick="bulkPricePrompt()">💶 Changer prix</button>
     <button class="bulk-btn" style="background:#6d28d9;color:#fff;border-color:#6d28d9" onclick="bulkCatPrompt()">🏷️ Changer catégorie</button>
     <button class="bulk-btn bulk-del"   onclick="bulkDelete()">🗑️ Supprimer</button>
@@ -277,8 +282,8 @@ function adminProductNotes(array $p): array {
       <span class="dv-count"><?= $catCnt ?> produits</span>
     </div>
     <?php endif; ?>
-    <?php $isNew = strtotime((string)($p['created_at'] ?? '')) >= $newLimit; $pj = json_encode($p, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP); ?>
-    <div class="admin-card <?= $p['active'] ? '' : 'inactive' ?>" id="row-<?= (int)$p['id'] ?>" data-id="<?= (int)$p['id'] ?>" data-cat="<?= (int)($p['category_id'] ?? 0) ?>" data-name="<?= h(strtolower($name.' '.($p['flavor']??'').' '.$brand.' '.($p['cat_name']??'').' '.$barcode)) ?>">
+    <?php $isNew = !empty($p['nouveau']); $pj = json_encode($p, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP); ?>
+    <div class="admin-card <?= $p['active'] ? '' : 'inactive' ?>" id="row-<?= (int)$p['id'] ?>" data-new="<?= $isNew ? 1 : 0 ?>" data-id="<?= (int)$p['id'] ?>" data-cat="<?= (int)($p['category_id'] ?? 0) ?>" data-name="<?= h(strtolower($name.' '.($p['flavor']??'').' '.$brand.' '.($p['cat_name']??'').' '.$barcode)) ?>">
       <article class="tc-card" style="--img-zoom: <?= number_format(max(1.0, (float)($p['image_zoom'] ?? 1)), 3) ?>">
         <label class="pc-check" title="Sélectionner"><input type="checkbox" class="row-check" value="<?= (int)$p['id'] ?>" onchange="updateBulkBar()"></label>
         <span class="drag-handle" title="Glisser pour changer l'ordre">⠿</span>
@@ -457,6 +462,22 @@ function adminProductNotes(array $p): array {
             </select>
           </div>
 
+          <!-- Nouveau toggle -->
+          <div class="form-group" style="margin:14px 0 0">
+            <div style="display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none" onclick="toggleNV()">
+              <div style="position:relative;width:48px;height:26px;flex-shrink:0" onclick="event.stopPropagation();toggleNV()">
+                <input type="checkbox" id="fNouveau" style="opacity:0;width:0;height:0;position:absolute" tabindex="-1">
+                <span id="nvSlider" style="position:absolute;inset:0;border-radius:26px;background:#ddd;transition:.25s;pointer-events:none;">
+                  <span id="nvKnob" style="position:absolute;width:20px;height:20px;border-radius:50%;background:white;top:3px;left:3px;transition:.25s;box-shadow:0 1px 4px rgba(0,0,0,.3);"></span>
+                </span>
+              </div>
+              <div>
+                <div style="font-size:14px;font-weight:700;color:#1a1a2e">★ Nouveau</div>
+                <div style="font-size:11px;color:#888;margin-top:2px">Tampon « Nouveau ! » sur le site, la tablette et la TV, tant que c'est activé</div>
+              </div>
+            </div>
+          </div>
+
           <!-- Sur commande toggle -->
           <div class="form-group" style="margin:14px 0 0">
             <div style="display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none" onclick="toggleSC()">
@@ -525,7 +546,9 @@ function filterAdminCards() {
   var shown = 0;
   cards.forEach(function(card) {
     var catMatch  = adminActiveCat === 0
-      || (adminActiveCat === 'hidden' ? card.classList.contains('inactive') : parseInt(card.dataset.cat) === adminActiveCat);
+      || (adminActiveCat === 'hidden' ? card.classList.contains('inactive')
+        : adminActiveCat === 'new' ? card.dataset.new === '1'
+        : parseInt(card.dataset.cat) === adminActiveCat);
     var nameMatch = !q || (card.dataset.name || '').includes(q);
     var visible   = catMatch && nameMatch;
     card.style.setProperty('display', visible ? 'flex' : 'none', 'important');
@@ -907,6 +930,8 @@ function copyProduct(p) {
   document.getElementById('modalTitle').textContent = 'Copier le produit';
   document.getElementById('editId').value = '';
   fillProductForm(p, false);
+  var nvEl = document.getElementById('fNouveau');
+  if (nvEl) { nvEl.checked = true; updateNvSlider(); }
   const st = document.getElementById('imgUrlStatus');
   if (st && p.image_url) {
     st.textContent = '⚠️ Photo copiée du produit d\'origine — changez-la si besoin.';
@@ -931,6 +956,8 @@ function fillProductForm(p, keepBarcode) {
   if (barcodeEl && barcodeEl.value) scheduleBarcodeDuplicateCheck();
   var scEl = document.getElementById('fSurCommande');
   if (scEl) { scEl.checked = parseInt(p.sur_commande || 0) === 1; updateScSlider(); }
+  var nvEl = document.getElementById('fNouveau');
+  if (nvEl) { nvEl.checked = parseInt(p.nouveau || 0) === 1; updateNvSlider(); }
 
   var zoomEl = document.getElementById('fZoom');
   if (zoomEl) { var zv = parseFloat(p.image_zoom) || 1; zoomEl.value = zv; updateZoomDisplay(zv); }
@@ -996,6 +1023,7 @@ async function saveProduct() {
     image_url:    selectedImgUrl,
     active:       parseInt(document.getElementById('fActive').value),
     sur_commande: document.getElementById('fSurCommande').checked ? 1 : 0,
+    nouveau:      document.getElementById('fNouveau').checked ? 1 : 0,
     image_zoom:   parseFloat(document.getElementById('fZoom').value) || 1,
   };
 
@@ -1085,6 +1113,18 @@ async function bulkSetActive(val) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ids, active: val })
+  });
+  location.reload();
+}
+
+async function bulkSetNouveau(val) {
+  const ids = getSelectedIds();
+  if (!ids.length) return;
+  if (!confirm((val ? 'Marquer « Nouveau » ' : 'Retirer « Nouveau » de ') + ids.length + ' produit(s) ?')) return;
+  await adminFetch('../api/products.php?action=bulk_nouveau', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, nouveau: val })
   });
   location.reload();
 }
@@ -1201,6 +1241,20 @@ function closeAdminScanner() {
   document.getElementById('adminScannerOverlay').style.display = 'none';
 }
 
+// ─── Nouveau toggle ───────────────────────────
+function toggleNV() {
+  var cb = document.getElementById('fNouveau');
+  cb.checked = !cb.checked;
+  updateNvSlider();
+}
+function updateNvSlider() {
+  var checked = document.getElementById('fNouveau').checked;
+  var slider  = document.getElementById('nvSlider');
+  var knob    = document.getElementById('nvKnob');
+  if (slider) slider.style.background = checked ? '#e30613' : '#ddd';
+  if (knob)   knob.style.left         = checked ? '25px'    : '3px';
+}
+
 // ─── Sur commande toggle ──────────────────────
 function toggleSC() {
   var cb = document.getElementById('fSurCommande');
@@ -1298,6 +1352,9 @@ function clearForm() {
   document.getElementById('fActive').value   = '1';
   var scEl = document.getElementById('fSurCommande');
   if (scEl) { scEl.checked = false; updateScSlider(); }
+  // Un produit qu'on ajoute est « Nouveau » par défaut
+  var nvEl = document.getElementById('fNouveau');
+  if (nvEl) { nvEl.checked = true; updateNvSlider(); }
   var zoomEl = document.getElementById('fZoom');
   if (zoomEl) { zoomEl.value = 1; updateZoomDisplay(1); }
   const imgEl = document.getElementById('selectedImg');

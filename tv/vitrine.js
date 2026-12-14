@@ -41,6 +41,7 @@
   function nm(p) { return String(p.name || '').replace(/[\s\-–·,]+$/, ''); }
   function zoom(p) { var z = parseFloat(p.image_zoom); return z > 0 && z < 4 ? z : 1; }
   function isNew(p) {
+    if (p.nouveau !== undefined && p.nouveau !== null) return String(p.nouveau) === '1';
     var t = Date.parse(String(p.created_at || '').replace(' ', 'T'));
     return !isNaN(t) && Date.now() - t < NEW_DAYS * 86400000;
   }
@@ -262,24 +263,49 @@
     var pool = products.filter(function (p) { return imgUrl(p) && parseFloat(p.price) > 0; });
     var fresh = shuffle(pool.filter(isNew));
     var others = shuffle(pool.filter(function (p) { return !isNew(p); }));
-    // Chaque tour montre TOUS les produits une fois ; une nouveauté revient après chaque 4 produits
+    // Chaque tour montre TOUS les produits une fois ; une nouveauté revient après chaque 6 produits
     var mix = [], i = 0;
     if (!others.length) mix = fresh.slice();
     others.forEach(function (p, j) {
       mix.push(p);
-      if (fresh.length && j % 4 === 3) mix.push(fresh[i++ % fresh.length]);
+      if (fresh.length && j % 6 === 5) mix.push(fresh[i++ % fresh.length]);
     });
-    // Les nouveautés jamais tirées ci-dessus passent quand même au moins une fois
     for (; i < fresh.length; i++) mix.splice(Math.floor(Math.random() * (mix.length + 1)), 0, fresh[i]);
-    var infos = ['count', 'hours', 'cats'];
-    if (fresh.length) infos.splice(1, 0, 'new');
+    // Après chaque 5 produits : une page « groupe »
+    var groups = fresh.length ? ['cat5', 'new', 'cat5', 'info'] : ['cat5', 'cat5', 'info'];
+    var infos = ['count', 'hours', 'cats'], g = 0, inf = 0;
     deck = [];
     mix.forEach(function (p, k) {
       deck.push({ t: 'p', p: p });
-      if (k % 4 === 3) deck.push({ t: infos[(Math.floor(k / 4)) % infos.length] });
+      if (k % 5 === 4) {
+        var t = groups[g++ % groups.length];
+        deck.push({ t: t === 'info' ? infos[inf++ % infos.length] : t });
+      }
     });
     if (!deck.length) deck = [{ t: 'count' }, { t: 'hours' }];
     deckPos = 0;
+  }
+
+  // Une vignette de page « groupe » : photo, nom, prix
+  function groupItem(p) {
+    return '<div class="i-item' + (isNew(p) ? ' is-new' : '') + '">'
+      + '<div class="i-img"><img src="' + esc(imgUrl(p)) + '" alt="" style="--z:' + zoom(p) + '"></div>'
+      + '<span class="i-name">' + esc(nm(p)) + '</span>'
+      + '<b class="i-price">' + euro(p.price) + '</b></div>';
+  }
+
+  // Une rubrique au hasard (jamais deux fois de suite) et 5 de ses produits au hasard
+  var lastGroupCat = null;
+  function pickCategoryGroup() {
+    var ok = cats.filter(function (c) {
+      return String(c.id) !== String(lastGroupCat)
+        && products.filter(function (p) { return String(p.category_id) === String(c.id) && imgUrl(p) && parseFloat(p.price) > 0; }).length >= 3;
+    });
+    if (!ok.length) return null;
+    var c = ok[Math.floor(Math.random() * ok.length)];
+    lastGroupCat = c.id;
+    var all = products.filter(function (p) { return String(p.category_id) === String(c.id) && imgUrl(p) && parseFloat(p.price) > 0; });
+    return { c: c, items: shuffle(all).slice(0, 5), total: all.length };
   }
 
   function nameClass(s) { var n = String(s).length; return n > 40 ? ' xlong' : n > 26 ? ' long' : ''; }
@@ -304,10 +330,17 @@
     if (it.t === 'new') {
       var news = shuffle(products.filter(function (p) { return isNew(p) && imgUrl(p); })).slice(0, 5);
       return '<div class="i-kick">Tout juste arrivés</div><div class="i-title">Nouveautés !</div>'
-        + '<div class="i-row">' + news.map(function (p) {
-          return '<div class="i-item"><img src="' + esc(imgUrl(p)) + '" alt=""><span>' + esc(nm(p)) + '</span></div>';
-        }).join('') + '</div>'
+        + '<div class="i-row">' + news.map(groupItem).join('') + '</div>'
         + '<div class="i-sub">Demandez-les au comptoir.</div>';
+    }
+    if (it.t === 'cat5') {
+      var grp = pickCategoryGroup();
+      if (grp) {
+        return '<div class="i-kick">À découvrir · même rubrique</div><div class="i-title">' + esc(grp.c.name) + '</div>'
+          + '<div class="i-row">' + grp.items.map(groupItem).join('') + '</div>'
+          + '<div class="i-sub">' + (grp.total > grp.items.length ? '… et ' + (grp.total - grp.items.length) + ' autres articles dans cette rubrique' : 'Toute la rubrique en boutique') + '</div>';
+      }
+      it = { t: 'count' };
     }
     if (it.t === 'cats') {
       var cs = cats.filter(function (c) { return catCount(c.id) > 0; }).slice(0, 8);

@@ -106,8 +106,8 @@ if ($method === 'POST' && $action === 'add') {
         exit;
     }
     $stmt = $db->prepare('INSERT INTO products
-        (name, brand, flavor, size, barcode, category_id, price, image_url, description, sur_commande, image_zoom)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        (name, brand, flavor, size, barcode, category_id, price, image_url, description, sur_commande, image_zoom, nouveau)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $stmt->execute([
         $data['name']         ?? '',
         $data['brand']        ?? '',
@@ -120,6 +120,7 @@ if ($method === 'POST' && $action === 'add') {
         $data['description']  ?? '',
         $data['sur_commande'] ?? 0,
         $data['image_zoom']   ?? 1.00,
+        !empty($data['nouveau']) ? 1 : 0,
     ]);
     echo json_encode(['id' => $db->lastInsertId(), 'ok' => true]);
     exit;
@@ -136,7 +137,7 @@ if ($method === 'PUT' && $action === 'edit') {
         exit;
     }
     $stmt = $db->prepare('UPDATE products
-        SET name=?, brand=?, flavor=?, size=?, barcode=?, category_id=?, price=?, image_url=?, active=?, description=?, sur_commande=?, image_zoom=?
+        SET name=?, brand=?, flavor=?, size=?, barcode=?, category_id=?, price=?, image_url=?, active=?, description=?, sur_commande=?, image_zoom=?, nouveau=?
         WHERE id=?');
     $stmt->execute([
         $data['name']         ?? '',
@@ -151,6 +152,7 @@ if ($method === 'PUT' && $action === 'edit') {
         $data['description']  ?? '',
         $data['sur_commande'] ?? 0,
         $data['image_zoom']   ?? 1.00,
+        !empty($data['nouveau']) ? 1 : 0,
         $data['id'],
     ]);
     echo json_encode(['ok' => true]);
@@ -178,6 +180,22 @@ if ($method === 'POST' && $action === 'bulk_active') {
         $db   = getDB();
         $ph   = implode(',', array_fill(0, count($ids), '?'));
         $stmt = $db->prepare("UPDATE products SET active=? WHERE id IN ($ph)");
+        $stmt->execute(array_merge([$val], $ids));
+    }
+    echo json_encode(['ok' => true]);
+    exit;
+}
+
+// ── POST — bulk « Nouveau » oui/non ───────────────
+if ($method === 'POST' && $action === 'bulk_nouveau') {
+    if (!isset($_SESSION['admin'])) { http_response_code(403); exit; }
+    $data = json_decode(file_get_contents('php://input'), true);
+    $ids  = array_map('intval', $data['ids'] ?? []);
+    $val  = !empty($data['nouveau']) ? 1 : 0;
+    if ($ids) {
+        $db   = getDB();
+        $ph   = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $db->prepare("UPDATE products SET nouveau=? WHERE id IN ($ph)");
         $stmt->execute(array_merge([$val], $ids));
     }
     echo json_encode(['ok' => true]);

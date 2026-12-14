@@ -107,6 +107,22 @@ function ensureSchema(PDO $pdo): void {
     ensureColumn($pdo, 'products', 'barcode', 'VARCHAR(100) NULL AFTER `size`');
     ensureColumn($pdo, 'products', 'description', 'TEXT NULL AFTER `image_url`');
     ensureColumn($pdo, 'products', 'sur_commande', 'TINYINT(1) NOT NULL DEFAULT 0');
+
+    // « Nouveau » choisi à la main dans l'admin. À la création de la colonne,
+    // les produits ajoutés depuis moins de 45 jours (ancienne règle automatique) restent « Nouveau ».
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?'
+        );
+        $stmt->execute(['products', 'nouveau']);
+        if ((int)$stmt->fetchColumn() === 0) {
+            $pdo->exec('ALTER TABLE `products` ADD COLUMN `nouveau` TINYINT(1) NOT NULL DEFAULT 0');
+            $pdo->exec('UPDATE `products` SET `nouveau` = 1 WHERE `created_at` >= (NOW() - INTERVAL 45 DAY)');
+        }
+    } catch (PDOException $e) {
+        // Ne jamais faire tomber le site pour ça.
+    }
 }
 
 function getDB(): PDO {
