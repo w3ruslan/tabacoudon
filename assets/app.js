@@ -10,7 +10,7 @@ function escapeHtml(value) {
 
 function safeColor(value) {
   var color = String(value || '');
-  return /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#a6261c';
+  return /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#e30613';
 }
 
 function euro(v) {
