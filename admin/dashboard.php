@@ -8,6 +8,12 @@ $products   = $db->query('SELECT p.*, c.name AS cat_name, c.icon AS cat_icon, c.
 $categories = $db->query('SELECT * FROM categories ORDER BY display_order')->fetchAll();
 $total      = count($products);
 $active     = count(array_filter($products, fn($p) => $p['active']));
+$hiddenCnt  = $total - $active;
+$newLimit   = time() - 45 * 86400;
+$newCnt     = count(array_filter($products, fn($p) => strtotime((string)($p['created_at'] ?? '')) >= $newLimit));
+function adminPrice($v): string {
+    return ($v !== null && $v !== '' && (float)$v > 0) ? number_format((float)$v, 2, ',', ' ') . ' €' : '';
+}
 
 function h($value): string {
     return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
@@ -35,8 +41,10 @@ function adminProductNotes(array $p): array {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard — <?= SHOP_NAME ?></title>
-  <link rel="stylesheet" href="../assets/product-card.css?v=<?= filemtime(__DIR__.'/../assets/product-card.css') ?>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/admin.css?v=<?= filemtime(__DIR__.'/assets/admin.css') ?>">
+  <link rel="stylesheet" href="assets/panel.css?v=<?= filemtime(__DIR__.'/assets/panel.css') ?>">
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
@@ -167,46 +175,42 @@ function adminProductNotes(array $p): array {
   <button class="btn-close-scanner" onclick="closeAdminScanner()">✕ Fermer</button>
 </div>
 
-<!-- SIDEBAR -->
-<aside class="sidebar">
-  <div class="sidebar-logo">
-    <span>🌬️</span>
-    <div>
-      <div class="s-name"><?= SHOP_NAME ?></div>
-      <div class="s-role">Admin</div>
-    </div>
-  </div>
-  <nav class="sidebar-nav">
-    <a href="dashboard.php"  class="nav-item active">📦 Produits</a>
-    <a href="categories.php" class="nav-item">🏷️ Catégories</a>
-    <a href="settings.php"   class="nav-item">⚙️ Paramètres</a>
-    <a href="../index.php"   class="nav-item" target="_blank">🌐 Voir le site</a>
-    <a href="logout.php"     class="nav-item logout">🚪 Déconnexion</a>
-  </nav>
-</aside>
+<?php $navActive = 'produits'; include __DIR__ . '/_nav.php'; ?>
 
 <!-- MAIN -->
 <div class="main">
 
-  <!-- Top bar -->
-  <div class="topbar">
-    <h1>Gestion des produits</h1>
-    <button class="btn-primary" onclick="openAddModal()">+ Ajouter un produit</button>
-  </div>
-
-  <!-- Stats -->
-  <div class="stats">
-    <div class="stat-card">
-      <div class="stat-num"><?= $total ?></div>
-      <div class="stat-lbl">Total produits</div>
+  <!-- En-tête collant : titre, recherche, catégories -->
+  <div class="p-head">
+    <div class="topbar">
+      <div>
+        <h1>Produits</h1>
+        <div class="p-stats">
+          <span><b><?= $total ?></b> produits</span>
+          <span><b><?= $active ?></b> visibles</span>
+          <?php if ($hiddenCnt): ?><span><b><?= $hiddenCnt ?></b> masqués</span><?php endif; ?>
+          <?php if ($newCnt): ?><span><b><?= $newCnt ?></b> nouveautés</span><?php endif; ?>
+          <span><b><?= count($categories) ?></b> catégories</span>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="openAddModal()">+ Ajouter un produit</button>
     </div>
-    <div class="stat-card">
-      <div class="stat-num"><?= $active ?></div>
-      <div class="stat-lbl">Visibles</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-num"><?= count($categories) ?></div>
-      <div class="stat-lbl">Catégories</div>
+    <div class="admin-filter-bar">
+      <div class="p-tools">
+        <input type="text" id="adminSearch" placeholder="Rechercher : nom, saveur, marque, code-barres…" oninput="filterAdminCards()" class="admin-search-input" autocomplete="off">
+      </div>
+      <div class="admin-cat-tabs" id="adminCatTabs">
+        <button class="admin-cat-tab active" data-cat="0" onclick="filterAdminCat(0,this)">Tous <small><?= $total ?></small></button>
+        <?php foreach ($categories as $c): ?>
+          <?php $cnt = count(array_filter($products, fn($p) => $p['category_id'] == $c['id'])); if (!$cnt) continue; ?>
+          <button class="admin-cat-tab" data-cat="<?= $c['id'] ?>" onclick="filterAdminCat(<?= $c['id'] ?>,this)">
+            <?= h($c['name']) ?> <small><?= $cnt ?></small>
+          </button>
+        <?php endforeach; ?>
+        <?php if ($hiddenCnt): ?>
+        <button class="admin-cat-tab tab-hidden" data-cat="hidden" onclick="filterAdminCat('hidden',this)">Masqués <small><?= $hiddenCnt ?></small></button>
+        <?php endif; ?>
+      </div>
     </div>
   </div>
 
@@ -245,27 +249,9 @@ function adminProductNotes(array $p): array {
     <input type="hidden" id="tvIds" name="ids">
   </form>
 
-  <!-- Search + category filter -->
-  <div class="admin-filter-bar">
-    <input type="text" id="adminSearch" placeholder="🔍 Rechercher un produit..." oninput="filterAdminCards()" class="admin-search-input">
-    <div class="admin-cat-tabs" id="adminCatTabs">
-      <button class="admin-cat-tab active" data-cat="0" onclick="filterAdminCat(0,this)">Tous (<?= $total ?>)</button>
-      <?php foreach ($categories as $c): ?>
-        <?php $cnt = count(array_filter($products, fn($p) => $p['category_id'] == $c['id'])); ?>
-        <button class="admin-cat-tab" data-cat="<?= $c['id'] ?>" onclick="filterAdminCat(<?= $c['id'] ?>,this)">
-          <?= $c['icon'] ?> <?= htmlspecialchars($c['name']) ?> (<?= $cnt ?>)
-        </button>
-      <?php endforeach; ?>
-    </div>
-  </div>
-
-  <!-- Sélectionner tout -->
-  <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-    <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer">
-      <input type="checkbox" id="checkAll" onchange="toggleAll(this)" style="width:16px;height:16px">
-      Tout sélectionner
-    </label>
-    <span id="adminVisibleCount" style="font-size:12px;color:var(--muted)"></span>
+  <div class="p-selrow">
+    <label><input type="checkbox" id="checkAll" onchange="toggleAll(this)"> Tout sélectionner</label>
+    <span id="adminVisibleCount"></span>
   </div>
 
   <!-- Product card grid -->
@@ -285,34 +271,42 @@ function adminProductNotes(array $p): array {
       $thisCatId = (int)($p['category_id'] ?? 0);
     ?>
     <?php if ($thisCatId !== $prevCatId): $prevCatId = $thisCatId; ?>
-    <div class="admin-cat-divider" data-divider-cat="<?= $thisCatId ?>" style="--cc:<?= h($p['cat_color'] ?? '#22c55e') ?>">
-      <span style="font-size:22px;line-height:1"><?= h($p['cat_icon'] ?? '') ?></span>
-      <span style="font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.5px;color:var(--cc,#22c55e)"><?= h($p['cat_name'] ?? 'Autres') ?></span>
+    <?php $catCnt = count(array_filter($products, fn($q) => (int)($q['category_id'] ?? 0) === $thisCatId)); ?>
+    <div class="admin-cat-divider" data-divider-cat="<?= $thisCatId ?>">
+      <span class="dv-name"><?= h($p['cat_name'] ?? 'Autres') ?></span>
+      <span class="dv-count"><?= $catCnt ?> produits</span>
     </div>
     <?php endif; ?>
-    <div class="admin-card <?= $p['active'] ? '' : 'inactive' ?>" id="row-<?= (int)$p['id'] ?>" data-id="<?= (int)$p['id'] ?>" data-cat="<?= (int)($p['category_id'] ?? 0) ?>" data-name="<?= h(strtolower($name.' '.($p['flavor']??'').' '.$brand.' '.($p['cat_name']??''))) ?>">
-      <div class="admin-card-tools" aria-label="Actions admin">
-        <div class="admin-card-tool-left">
-          <label class="admin-select-pill" title="Sélectionner">
-            <input type="checkbox" class="row-check" value="<?= (int)$p['id'] ?>" onchange="updateBulkBar()">
-          </label>
+    <?php $isNew = strtotime((string)($p['created_at'] ?? '')) >= $newLimit; $pj = json_encode($p, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP); ?>
+    <div class="admin-card <?= $p['active'] ? '' : 'inactive' ?>" id="row-<?= (int)$p['id'] ?>" data-id="<?= (int)$p['id'] ?>" data-cat="<?= (int)($p['category_id'] ?? 0) ?>" data-name="<?= h(strtolower($name.' '.($p['flavor']??'').' '.$brand.' '.($p['cat_name']??'').' '.$barcode)) ?>">
+      <article class="tc-card" style="--img-zoom: <?= number_format(max(1.0, (float)($p['image_zoom'] ?? 1)), 3) ?>">
+        <label class="pc-check" title="Sélectionner"><input type="checkbox" class="row-check" value="<?= (int)$p['id'] ?>" onchange="updateBulkBar()"></label>
+        <span class="drag-handle" title="Glisser pour changer l'ordre">⠿</span>
+        <div class="pc-img" onclick="this.closest('.admin-card').querySelector('.btn-edit').click()" title="Modifier">
+          <?php if ($imgSrc): ?>
+            <img src="<?= h($imgSrc) ?>" alt="" loading="lazy" onerror="this.style.display='none'">
+          <?php else: ?>
+            <span class="pc-noimg">📷</span>
+          <?php endif; ?>
+          <div class="pc-badges">
+            <?php if ($isNew): ?><span class="pc-badge new">Nouveau</span><?php endif; ?>
+            <?php if (!empty($p['sur_commande'])): ?><span class="pc-badge sc">Sur commande</span><?php endif; ?>
+          </div>
         </div>
-        <div class="admin-card-tool-actions">
-          <button class="ac-eye-btn <?= $p['active'] ? '' : 'eye-off' ?>"
-            id="eye-<?= (int)$p['id'] ?>"
-            onclick="toggleSingleActive(<?= (int)$p['id'] ?>, <?= (int)$p['active'] ?>)"
-            title="<?= $p['active'] ? 'Masquer' : 'Afficher' ?>">
-            <?= $p['active'] ? '👁️' : '🙈' ?>
-          </button>
-          <button class="btn-edit" title="Modifier" onclick='editProduct(<?= json_encode($p, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) ?>)'>✏️</button>
-          <button class="btn-copy" title="Copier comme nouveau produit" onclick='copyProduct(<?= json_encode($p, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) ?>)'>📋</button>
-          <button class="btn-del" title="Supprimer" onclick='deleteProduct(<?= (int)$p['id'] ?>, <?= json_encode($name, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT) ?>)'>🗑️</button>
+      </article>
+      <div class="pc-body">
+        <div class="pc-name"><?= h($name) ?></div>
+        <?php if (!empty($p['flavor'])): ?><div class="pc-flavor"><?= h(implode(', ', $notes)) ?></div><?php endif; ?>
+        <div class="pc-foot">
+          <span class="pc-meta"><?= h(implode(' · ', array_filter([$size, $barcode ? '▮▮ ' . $barcode : '']))) ?></span>
+          <?php $pr = adminPrice($p['price'] ?? ''); ?>
+          <span class="pc-price <?= $pr ? '' : 'none' ?>"><?= $pr ? h($pr) : 'Sans prix' ?></span>
         </div>
       </div>
       <div class="ac-zoom-bar">
-        <button type="button" class="ac-zoom-btn" onclick="cardZoom(<?= (int)$p['id'] ?>, -0.005)" title="Réduire">−</button>
+        <button type="button" class="ac-zoom-btn" onclick="cardZoom(<?= (int)$p['id'] ?>, -0.005)" title="Réduire la photo">−</button>
         <div class="ac-zoom-center">
-          🔍
+          Zoom
           <input type="number" class="ac-zoom-input" id="czoom-<?= (int)$p['id'] ?>"
             value="<?= round(max(1.0, (float)($p['image_zoom'] ?? 1)) * 100, 1) ?>"
             min="100" max="250" step="0.5"
@@ -320,58 +314,17 @@ function adminProductNotes(array $p): array {
             onblur="cardZoomBlur(<?= (int)$p['id'] ?>, this)">
           <span>%</span>
         </div>
-        <button type="button" class="ac-zoom-btn" onclick="cardZoom(<?= (int)$p['id'] ?>, 0.005)" title="Agrandir">+</button>
+        <button type="button" class="ac-zoom-btn" onclick="cardZoom(<?= (int)$p['id'] ?>, 0.005)" title="Agrandir la photo">+</button>
       </div>
-
-      <article class="tc-card admin-storefront-card <?= $notes ? 'tc-has-specs' : 'tc-no-specs' ?>" style="--cc: <?= h($categoryColor) ?>; --category-color: <?= h($categoryColor) ?>; --img-zoom: <?= number_format(max(1.0, (float)($p['image_zoom'] ?? 1)), 3) ?>">
-        <div class="tc-card-top">
-          <div class="tc-img-box">
-            <div class="tc-product-visual">
-              <?php if ($imgSrc): ?>
-                <img src="<?= h($imgSrc) ?>" alt="<?= h($name) ?>" loading="lazy" onerror="this.style.display='none'">
-              <?php else: ?>
-                <span class="tc-no-img">🌬️</span>
-              <?php endif; ?>
-            </div>
-          </div>
-        </div>
-
-        <div class="tc-card-bot">
-          <div class="tc-bot-left">
-            <div class="tc-card-name"><?= h($name) ?></div>
-            <?php if ($brand): ?>
-              <div class="tc-card-brand"><?= h($brand) ?></div>
-            <?php endif; ?>
-            <div class="tc-bot-tags">
-              <?php if ($size): ?>
-                <span class="tc-size-label"><?= h($size) ?></span>
-              <?php endif; ?>
-              <?php if (!empty($p['sur_commande'])): ?>
-                <span class="tc-sc-pill">📦 Sur cmd</span>
-              <?php endif; ?>
-            </div>
-          </div>
-          <?php if ($notes): ?>
-            <div class="tc-bot-right">
-              <div class="tc-spec-title">NOTES</div>
-              <div class="tc-spec-chips">
-                <?php foreach ($notes as $note): ?>
-                  <span class="tc-spec-chip"><?= h($note) ?></span>
-                <?php endforeach; ?>
-              </div>
-            </div>
-          <?php endif; ?>
-        </div>
-
-        <div class="tc-bottom-bar">
-          <?php if ($price): ?>
-            <div class="tc-photo-price"><?= h($price) ?></div>
-          <?php endif; ?>
-          <button class="tc-photo-cart tc-cart-btn admin-visual-cart" type="button" onclick="event.stopPropagation()">
-            <span>🛒</span><strong>AJOUTER AU PANIER</strong>
-          </button>
-        </div>
-      </article>
+      <div class="pc-actions">
+        <button class="ac-eye-btn <?= $p['active'] ? '' : 'eye-off' ?>"
+          id="eye-<?= (int)$p['id'] ?>"
+          onclick="toggleSingleActive(<?= (int)$p['id'] ?>, <?= (int)$p['active'] ?>)"
+          title="<?= $p['active'] ? 'Masquer' : 'Afficher' ?>"><?= $p['active'] ? '👁️' : '🙈' ?></button>
+        <button class="btn-edit" title="Modifier" onclick='editProduct(<?= $pj ?>)'>✏️ Modifier</button>
+        <button class="btn-copy" title="Copier comme nouveau produit" onclick='copyProduct(<?= $pj ?>)'>📋</button>
+        <button class="btn-del" title="Supprimer" onclick='deleteProduct(<?= (int)$p['id'] ?>, <?= json_encode($name, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT) ?>)'>🗑️</button>
+      </div>
     </div>
     <?php endforeach; ?>
     <?php if (!$products): ?>
@@ -390,148 +343,150 @@ function adminProductNotes(array $p): array {
 
     <!-- ── STEP 2 : FORMULAIRE ── -->
     <div id="step2">
-      <div style="padding:20px 28px 0">
-        <div class="img-url-row">
+      <input type="hidden" id="editId">
+      <div class="pm-grid">
+        <div class="pm-photo">
+          <div class="pm-section">Photo</div>
           <div class="img-preview-box">
             <img id="selectedImg" src="" alt="" style="display:none">
             <span id="imgPlaceholder">📷</span>
           </div>
           <div class="img-url-inputs">
-            <label>URL de l'image</label>
+            <label>Adresse de l'image (ou 📁 pour envoyer une photo)</label>
             <div style="display:flex;gap:8px">
               <input type="text" id="imgUrlInput" placeholder="Coller l'URL de l'image ici..." oninput="previewImageUrl(this.value)">
               <button type="button" class="btn-load-img" onclick="loadImageFromUrl()" title="Charger depuis URL">⬇️</button>
-              <label class="btn-load-img btn-upload-local" title="Yükle bilgisayardan" style="cursor:pointer;background:#16a34a">
+              <label class="btn-load-img btn-upload-local" title="Choisir une photo sur l'appareil" style="cursor:pointer;background:#141414;color:#fff;display:flex;align-items:center;justify-content:center;margin:0">
                 📁
                 <input type="file" id="localImageInput" accept="image/*" style="display:none" onchange="uploadLocalImage(this)">
               </label>
             </div>
             <div id="imgUrlStatus" style="font-size:11px;margin-top:4px;color:#888"></div>
           </div>
-        </div>
-      </div>
-
-      <input type="hidden" id="editId">
-
-      <div style="padding:0 28px 24px">
-        <div class="form-row">
-          <div class="form-group">
-            <label>Nom du produit *</label>
-            <input type="text" id="fName" placeholder="ex: Elfbar 600 Blueberry Ice">
+          <div class="pm-zoom">
+          <div class="form-group" style="margin:0">
+            <label>Zoom de la photo</label>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:8px">
+              <button type="button" onclick="changeZoom(-0.005)"
+                style="flex:0 0 40px;height:40px;border:2px solid #e2e8f0;border-radius:50%;background:#fff;font-size:22px;font-weight:700;color:#0f172a;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0;transition:border-color .15s,background .15s"
+                onmouseenter="this.style.borderColor='#16a34a';this.style.background='#f0fdf4'"
+                onmouseleave="this.style.borderColor='#e2e8f0';this.style.background='#fff'">−</button>
+              <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:3px">
+                <input type="number" id="zoomVal" value="100" min="100" max="250" step="0.5"
+                  oninput="applyZoomInput(this.value)"
+                  onblur="normalizeZoomInput(this)"
+                  style="width:72px;text-align:center;font-size:20px;font-weight:900;color:#16a34a;border:2px solid #e2e8f0;border-radius:10px;padding:5px 4px;outline:none;-moz-appearance:textfield;appearance:textfield"
+                  onfocus="this.style.borderColor='#16a34a'"
+                  onblur="this.style.borderColor='#e2e8f0';normalizeZoomInput(this)">
+                <span style="font-size:18px;font-weight:900;color:#16a34a">%</span>
+              </div>
+              <button type="button" onclick="changeZoom(0.005)"
+                style="flex:0 0 40px;height:40px;border:2px solid #e2e8f0;border-radius:50%;background:#fff;font-size:22px;font-weight:700;color:#0f172a;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0;transition:border-color .15s,background .15s"
+                onmouseenter="this.style.borderColor='#16a34a';this.style.background='#f0fdf4'"
+                onmouseleave="this.style.borderColor='#e2e8f0';this.style.background='#fff'">+</button>
+            </div>
+            <input type="hidden" id="fZoom" value="1">
+            <div style="font-size:11px;color:#8a857b;margin-top:6px;text-align:center">Tapez un chiffre ou utilisez − / + · de 100 % à 250 %</div>
           </div>
-          <div class="form-group">
-            <label>Marque</label>
-            <input type="text" id="fBrand" placeholder="ex: Elfbar">
-          </div>
-        </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label>Parfum / Saveur</label>
-            <input type="text" id="fFlavor" placeholder="ex: Blueberry Ice">
-          </div>
-          <div class="form-group">
-            <label>Taille / Format</label>
-            <input type="text" id="fSize" placeholder="ex: 600 puffs">
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-bottom:14px">
-          <label>Barkod</label>
-          <div id="barcodeDuplicateWarning" style="display:none;margin:0 0 8px;padding:10px 12px;border:1px solid #f59e0b;border-radius:10px;background:#fffbeb;color:#92400e;font-size:12px;font-weight:700;line-height:1.35"></div>
-          <div style="display:flex;gap:8px">
-            <input type="text" id="fBarcode" placeholder="ex: 3760246640108" style="flex:1">
-            <button type="button" onclick="openAdminScanner()" style="padding:11px 14px;background:#1a1a2e;color:white;border:none;border-radius:9px;cursor:pointer;font-size:18px;" title="Scanner">📷</button>
           </div>
         </div>
-
-        <div class="form-group" style="margin-bottom:14px">
-          <label>Description (générée par IA)</label>
-          <textarea id="fDesc" placeholder="Description du goût et accroche marketing..."></textarea>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label>Catégorie</label>
-            <select id="fCategory">
-              <option value="">— Choisir —</option>
-              <?php foreach ($categories as $c): ?>
-              <option value="<?= $c['id'] ?>"><?= $c['icon'] ?> <?= htmlspecialchars($c['name']) ?></option>
-              <?php endforeach; ?>
-            </select>
+        <div class="pm-fields">
+          <div class="pm-section">Produit</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nom du produit *</label>
+              <input type="text" id="fName" placeholder="ex: Elfbar 600 Blueberry Ice">
+            </div>
+            <div class="form-group">
+              <label>Marque</label>
+              <input type="text" id="fBrand" placeholder="ex: Elfbar">
+            </div>
           </div>
-          <div class="form-group">
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Parfum / Saveur</label>
+              <input type="text" id="fFlavor" placeholder="ex: Blueberry Ice">
+            </div>
+            <div class="form-group">
+              <label>Taille / Format</label>
+              <input type="text" id="fSize" placeholder="ex: 600 puffs">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Prix (€)</label>
+              <div class="price-wrap">
+                <span>€</span>
+                <input type="number" id="fPrice" placeholder="9.90" step="0.10" min="0">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Catégorie</label>
+              <select id="fCategory">
+                <option value="">— Choisir —</option>
+                <?php foreach ($categories as $c): ?>
+                <option value="<?= $c['id'] ?>"><?= h($c['name']) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:14px">
+            <label>Description</label>
+            <textarea id="fDesc" placeholder="Description du goût et accroche marketing..."></textarea>
+          </div>
+
+          <div class="pm-section" style="margin-top:6px">Vente</div>
+          <div class="form-group" style="margin-bottom:14px">
+            <label>Code-barres</label>
+            <div id="barcodeDuplicateWarning" style="display:none;margin:0 0 8px;padding:10px 12px;border:1px solid #f59e0b;border-radius:10px;background:#fffbeb;color:#92400e;font-size:12px;font-weight:700;line-height:1.35"></div>
+            <div style="display:flex;gap:8px">
+              <input type="text" id="fBarcode" placeholder="ex: 3760246640108" style="flex:1">
+              <button type="button" onclick="openAdminScanner()" style="padding:0 14px;height:44px;background:#141414;color:white;border:none;border-radius:9px;cursor:pointer;font-size:18px;" title="Scanner avec la caméra">📷</button>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:6px">
             <label>Visible sur le site</label>
             <select id="fActive">
-              <option value="1">✅ Oui</option>
-              <option value="0">❌ Non</option>
+              <option value="1">Oui, visible</option>
+              <option value="0">Non, masqué</option>
             </select>
           </div>
-        </div>
 
-        <!-- Sur commande toggle -->
-        <div class="form-group" style="margin-bottom:20px">
-          <div style="display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none" onclick="toggleSC()">
-            <div style="position:relative;width:48px;height:26px;flex-shrink:0" onclick="event.stopPropagation();toggleSC()">
-              <input type="checkbox" id="fSurCommande" style="opacity:0;width:0;height:0;position:absolute" tabindex="-1">
-              <span id="scSlider" style="
-                position:absolute;inset:0;border-radius:26px;background:#ddd;
-                transition:.25s;pointer-events:none;
-              ">
-                <span id="scKnob" style="
-                  position:absolute;width:20px;height:20px;border-radius:50%;
-                  background:white;top:3px;left:3px;transition:.25s;
-                  box-shadow:0 1px 4px rgba(0,0,0,.3);
-                "></span>
-              </span>
-            </div>
-            <div>
-              <div style="font-size:14px;font-weight:700;color:#1a1a2e">📦 Sur commande uniquement</div>
-              <div style="font-size:11px;color:#888;margin-top:2px">Le client verra un badge "Sur commande" sur la carte produit</div>
+          <!-- Sur commande toggle -->
+          <div class="form-group" style="margin:14px 0 0">
+            <div style="display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none" onclick="toggleSC()">
+              <div style="position:relative;width:48px;height:26px;flex-shrink:0" onclick="event.stopPropagation();toggleSC()">
+                <input type="checkbox" id="fSurCommande" style="opacity:0;width:0;height:0;position:absolute" tabindex="-1">
+                <span id="scSlider" style="
+                  position:absolute;inset:0;border-radius:26px;background:#ddd;
+                  transition:.25s;pointer-events:none;
+                ">
+                  <span id="scKnob" style="
+                    position:absolute;width:20px;height:20px;border-radius:50%;
+                    background:white;top:3px;left:3px;transition:.25s;
+                    box-shadow:0 1px 4px rgba(0,0,0,.3);
+                  "></span>
+                </span>
+              </div>
+              <div>
+                <div style="font-size:14px;font-weight:700;color:#1a1a2e">📦 Sur commande uniquement</div>
+                <div style="font-size:11px;color:#888;margin-top:2px">Le client verra « Sur commande » sur la fiche produit</div>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="form-group" style="margin-bottom:20px">
-          <label>Prix (€)</label>
-          <div class="price-wrap">
-            <span>€</span>
-            <input type="number" id="fPrice" placeholder="9.90" step="0.10" min="0">
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-bottom:20px">
-          <label>🔍 Zoom photo</label>
-          <div style="display:flex;align-items:center;gap:12px;margin-top:8px">
-            <button type="button" onclick="changeZoom(-0.005)"
-              style="flex:0 0 40px;height:40px;border:2px solid #e2e8f0;border-radius:50%;background:#fff;font-size:22px;font-weight:700;color:#0f172a;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0;transition:border-color .15s,background .15s"
-              onmouseenter="this.style.borderColor='#16a34a';this.style.background='#f0fdf4'"
-              onmouseleave="this.style.borderColor='#e2e8f0';this.style.background='#fff'">−</button>
-            <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:3px">
-              <input type="number" id="zoomVal" value="100" min="100" max="250" step="0.5"
-                oninput="applyZoomInput(this.value)"
-                onblur="normalizeZoomInput(this)"
-                style="width:72px;text-align:center;font-size:20px;font-weight:900;color:#16a34a;border:2px solid #e2e8f0;border-radius:10px;padding:5px 4px;outline:none;-moz-appearance:textfield;appearance:textfield"
-                onfocus="this.style.borderColor='#16a34a'"
-                onblur="this.style.borderColor='#e2e8f0';normalizeZoomInput(this)">
-              <span style="font-size:18px;font-weight:900;color:#16a34a">%</span>
-            </div>
-            <button type="button" onclick="changeZoom(0.005)"
-              style="flex:0 0 40px;height:40px;border:2px solid #e2e8f0;border-radius:50%;background:#fff;font-size:22px;font-weight:700;color:#0f172a;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0;transition:border-color .15s,background .15s"
-              onmouseenter="this.style.borderColor='#16a34a';this.style.background='#f0fdf4'"
-              onmouseleave="this.style.borderColor='#e2e8f0';this.style.background='#fff'">+</button>
-          </div>
-          <input type="hidden" id="fZoom" value="1">
-          <div style="font-size:11px;color:#aaa;margin-top:5px;text-align:center">Rakam yaz veya − + kullan • min 100% • max 250%</div>
-        </div>
-
-        <div class="modal-actions">
-          <button class="btn-cancel" onclick="closeModal()">Annuler</button>
-          <button class="btn-save"   onclick="saveProduct()" id="saveBtn">💾 Enregistrer</button>
         </div>
       </div>
+      <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Annuler</button>
+          <button class="btn-save"   onclick="saveProduct()" id="saveBtn">💾 Enregistrer</button>
+      </div>
     </div>
-
   </div>
 </div>
 
@@ -569,7 +524,8 @@ function filterAdminCards() {
   var cards = document.querySelectorAll('#productTableBody .admin-card');
   var shown = 0;
   cards.forEach(function(card) {
-    var catMatch  = adminActiveCat === 0 || parseInt(card.dataset.cat) === adminActiveCat;
+    var catMatch  = adminActiveCat === 0
+      || (adminActiveCat === 'hidden' ? card.classList.contains('inactive') : parseInt(card.dataset.cat) === adminActiveCat);
     var nameMatch = !q || (card.dataset.name || '').includes(q);
     var visible   = catMatch && nameMatch;
     card.style.setProperty('display', visible ? 'flex' : 'none', 'important');
@@ -581,7 +537,7 @@ function filterAdminCards() {
     div.style.display = showDividers ? 'flex' : 'none';
   });
   var cnt = document.getElementById('adminVisibleCount');
-  if (cnt) cnt.textContent = shown + ' produit(s)';
+  if (cnt) cnt.textContent = shown + ' produit' + (shown > 1 ? 's' : '') + ' affiché' + (shown > 1 ? 's' : '');
   updateBulkBar();
 }
 
@@ -590,7 +546,7 @@ document.addEventListener('DOMContentLoaded', function() {
   initAdminBarcodes();
 
   Sortable.create(document.getElementById('productTableBody'), {
-    handle: '.admin-storefront-card',
+    handle: '.drag-handle',
     filter: '.admin-cat-divider',
     animation: 150,
     ghostClass: 'sortable-ghost',
@@ -1272,6 +1228,12 @@ function applyZoomInput(pctStr) {
   if (isNaN(pct)) return;
   pct = Math.max(100, Math.min(250, pct));
   document.getElementById('fZoom').value = (Math.round(pct * 10) / 1000).toFixed(3);
+  previewZoom(pct / 100);
+}
+// Aperçu du zoom directement sur la photo de la fenêtre
+function previewZoom(z) {
+  var img = document.getElementById('selectedImg');
+  if (img) img.style.transform = 'scale(' + Math.max(1, Math.min(2.5, parseFloat(z) || 1)) + ')';
 }
 
 function normalizeZoomInput(inputEl) {
@@ -1286,6 +1248,7 @@ function updateZoomDisplay(val) {
   var pct = Math.round(parseFloat(val) * 1000) / 10;
   var el = document.getElementById('zoomVal');
   if (el) el.value = pct.toFixed(1);
+  previewZoom(val);
 }
 
 /* ── Card-level inline zoom controls ───────────────────────────── */

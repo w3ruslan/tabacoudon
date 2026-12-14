@@ -19,7 +19,10 @@ $stag   = $settings['shop_tagline']    ?? SHOP_TAGLINE;
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Paramètres — <?= SHOP_NAME ?></title>
-  <link rel="stylesheet" href="assets/admin.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/admin.css?v=<?= filemtime(__DIR__.'/assets/admin.css') ?>">
+  <link rel="stylesheet" href="assets/panel.css?v=<?= filemtime(__DIR__.'/assets/panel.css') ?>">
   <style>
     .settings-card {
       background:#fff;
@@ -87,23 +90,7 @@ $stag   = $settings['shop_tagline']    ?? SHOP_TAGLINE;
 </head>
 <body>
 
-<!-- SIDEBAR -->
-<aside class="sidebar">
-  <div class="sidebar-logo">
-    <span>🌬️</span>
-    <div>
-      <div class="s-name"><?= SHOP_NAME ?></div>
-      <div class="s-role">Admin</div>
-    </div>
-  </div>
-  <nav class="sidebar-nav">
-    <a href="dashboard.php"  class="nav-item">📦 Produits</a>
-    <a href="categories.php" class="nav-item">🏷️ Catégories</a>
-    <a href="settings.php"   class="nav-item active">⚙️ Paramètres</a>
-    <a href="../index.php"   class="nav-item" target="_blank">🌐 Voir le site</a>
-    <a href="logout.php"     class="nav-item logout">🚪 Déconnexion</a>
-  </nav>
-</aside>
+<?php $navActive = 'parametres'; include __DIR__ . '/_nav.php'; ?>
 
 <!-- MAIN -->
 <div class="main">
