@@ -453,6 +453,24 @@
   if (TV) {
     var t = document.querySelector('.a-touch');
     if (t) t.innerHTML = 'Demandez conseil au comptoir · <b>tabacoudon.com</b>';
+    // Plein écran : le navigateur de la TV n'a pas de bouton → touche OK de la télécommande (ou un clic)
+    var hint = document.createElement('div');
+    hint.className = 'tv-fs-hint';
+    hint.innerHTML = 'Appuyez sur <b>OK</b> pour passer en plein écran';
+    document.body.appendChild(hint);
+    var isFull = function () { return !!(document.fullscreenElement || document.webkitFullscreenElement); };
+    var goFull = function () {
+      if (isFull()) return;
+      var el = document.documentElement;
+      var f = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen;
+      if (f) { try { var r = f.call(el); if (r && r.catch) r.catch(function () {}); } catch (e) { } }
+    };
+    var syncHint = function () { hint.hidden = isFull(); };
+    document.addEventListener('keydown', goFull);
+    document.addEventListener('click', goFull);
+    document.addEventListener('fullscreenchange', syncHint);
+    document.addEventListener('webkitfullscreenchange', syncHint);
+    syncHint();
   }
   clock();
   setInterval(clock, 15000);

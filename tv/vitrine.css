@@ -228,3 +228,10 @@ html[data-tv], html[data-tv] body { cursor: none; }
   html[data-tv] { zoom: 2.2; }
   html[data-tv] .s-disc { width: min(80%, calc(62vh / 2.2)); }
 }
+
+.tv-fs-hint {
+  position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 99;
+  background: #0a0a0a; color: #fff; border: 3px solid #fff; outline: 3px solid #0a0a0a;
+  padding: 10px 22px; font-size: 20px; animation: pulse 2.2s ease-in-out infinite;
+}
+.tv-fs-hint b { color: #ff6b6b; }
