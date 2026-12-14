@@ -1,3 +1,8 @@
+<?php
+// Page TV : jamais gardée en mémoire par le navigateur, et les fichiers CSS/JS ont un numéro de version
+header('Cache-Control: no-cache, no-store, must-revalidate');
+header('Pragma: no-cache');
+?>
 <!DOCTYPE html>
 <html lang="fr" data-tv>
 <head>
@@ -8,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vitrine.css">
+<link rel="stylesheet" href="vitrine.css?v=<?= (int)@filemtime(__DIR__ . '/vitrine.css') ?>">
 </head>
 <body>
 
@@ -56,6 +61,6 @@
   <p>Composition de l'édition du jour…</p>
 </div>
 
-<script src="vitrine.js"></script>
+<script src="vitrine.js?v=<?= (int)@filemtime(__DIR__ . '/vitrine.js') ?>"></script>
 </body>
 </html>
