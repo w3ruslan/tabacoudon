@@ -111,7 +111,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .slide.info.on .i-row .i-item:nth-child(4) { animation-delay: .3s; }
 .slide.info.on .i-row .i-item:nth-child(5) { animation-delay: .4s; }
 @keyframes popIn { from { opacity: 0; transform: translateY(26px) scale(.92); } to { opacity: 1; transform: none; } }
-.i-row .i-img { height: 190px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.i-row .i-img { aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .i-row .i-img img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; transform: scale(var(--z, 1)); }
 .i-row .i-brand { display: block; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-top: 8px; height: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
 .i-row .i-brand + .i-name { margin-top: 2px; }
@@ -188,7 +188,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .c-grid.first { margin-top: 16px; }
 .card { position: relative; border: 1px solid var(--ink); padding: 8px; display: flex; flex-direction: column; background: #fff; transition: transform .12s; }
 .card:active { transform: scale(.97); }
-.card-img { height: 180px; border: 1px solid var(--ink); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.card-img { aspect-ratio: 1 / 1; border: 1px solid var(--ink); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .card-img img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; transform: scale(var(--z, 1)); }
 .card-noimg { font-size: 54px; color: #bbb; }
 .card .br { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; margin-top: 8px; }
@@ -242,7 +242,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .d-also { margin-top: 24px; border-top: 3px double var(--ink); padding-top: 12px; }
 .d-also h4 { font-family: var(--head); font-weight: 400; font-size: 24px; margin-bottom: 10px; }
 .d-also .c-grid { grid-template-columns: repeat(4, 1fr); }
-.d-also .card-img { height: 130px; }
+.d-also .card-img { height: auto; }
 .d-also .card h3 { font-size: 17px; }
 
 /* ════════════ MODE TV (grand écran, sans tactile) ════════════ */
