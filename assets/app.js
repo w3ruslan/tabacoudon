@@ -229,6 +229,12 @@ function isNew(p) {
   return String(p.nouveau) === '1';
 }
 
+// Marque du produit (un simple numéro n'est pas une marque : on l'ignore)
+function brandOf(p) {
+  var b = String(p.brand || '').trim();
+  return /^\d*$/.test(b) ? '' : b;
+}
+
 function renderCard(p) {
   var imageUrl = safeImageUrl(p.image_url);
   var name     = escapeHtml(p.name || '');
@@ -248,6 +254,7 @@ function renderCard(p) {
     + (p.sur_commande ? '<span class="tc-pin">Sur commande</span>' : '')
     + (isNew(p) ? '<span class="tc-new">Nouveau !</span>' : '')
     + '<div class="tc-product-visual">' + imgHtml + '</div>'
+    + (brandOf(p) ? '<div class="tc-brand">' + escapeHtml(brandOf(p)) + '</div>' : '')
     + '<h3 class="tc-card-name">' + name + '</h3>'
     + (flavor ? '<div class="tc-flavor">' + flavor + '</div>' : '')
     + (meta.length ? '<div class="tc-meta">' + meta.join(' · ') + '</div>' : '')
@@ -282,6 +289,7 @@ function renderUne(show) {
     + '</figure>'
     + '<div class="une-text">'
     + '<div class="une-kicker">À la une · ' + escapeHtml(p.category_name || '') + '</div>'
+    + (brandOf(p) ? '<div class="une-brand">' + escapeHtml(brandOf(p)) + '</div>' : '')
     + '<h2 class="une-title">' + escapeHtml(p.name || '') + '</h2>'
     + (flavor ? '<div class="une-deck">' + escapeHtml(flavor) + '</div>' : '')
     + (desc ? '<p class="une-body">' + escapeHtml(desc) + '</p>' : '')
@@ -345,7 +353,7 @@ function showDetail(id, sourceCard) {
   + '  <button class="dt-close" onclick="closeDetail()" aria-label="Fermer">✕</button>'
   + (p.category_name ? '<div class="dt-cat">' + escapeHtml(p.category_name) + '</div>' : '')
   + '  <h2 class="dt-hname">' + escapeHtml(p.name || '') + '</h2>'
-  + ((p.brand && p.brand.length > 2) || p.size ? '<div class="dt-hbrand">' + [p.brand && p.brand.length > 2 ? escapeHtml(p.brand) : '', escapeHtml(p.size || '')].filter(Boolean).join(' · ') + '</div>' : '')
+  + (brandOf(p) || p.size ? '<div class="dt-hbrand">' + [brandOf(p) ? '<b>' + escapeHtml(brandOf(p)) + '</b>' : '', escapeHtml(p.size || '')].filter(Boolean).join(' · ') + '</div>' : '')
   +    imgHtml
   + (flavorTags ? '<div class="dt-tags">' + flavorTags + '</div>' : '')
   +    ytHtml

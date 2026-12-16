@@ -139,6 +139,7 @@ img { display: block; max-width: 100%; }
 }
 .plate figcaption { text-align: center; font-style: italic; font-size: 14px; padding-top: 6px; }
 .une-kicker { color: var(--red); font-size: 13px; letter-spacing: .2em; text-transform: uppercase; margin-bottom: 4px; }
+.une-brand { font-size: 15px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; margin: 6px 0 2px; }
 .une-title { font-family: var(--head); font-weight: 400; font-size: clamp(32px, 4.4vw, 48px); line-height: 1.02; }
 .une-deck { font-size: 20px; font-style: italic; color: var(--red); margin: 8px 0 10px; }
 .une-body { font-size: 17px; line-height: 1.5; text-align: justify; hyphens: auto; }
@@ -196,7 +197,9 @@ img { display: block; max-width: 100%; }
   mix-blend-mode: multiply;
 }
 .tc-no-img { font-size: 56px; color: var(--ink-soft); }
+.tc-brand { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); margin-top: 9px; }
 .tc-card-name { font-family: var(--head); font-weight: 400; font-size: 21px; line-height: 1.1; margin-top: 9px; transition: color .15s; }
+.tc-brand + .tc-card-name { margin-top: 2px; }
 .tc-flavor { font-style: italic; font-size: 16px; color: var(--red); margin-top: 3px; }
 .tc-meta { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); margin-top: 3px; }
 .tc-row {
@@ -271,6 +274,7 @@ img { display: block; max-width: 100%; }
 }
 .dt-cat { color: var(--red); font-size: 13px; letter-spacing: .2em; text-transform: uppercase; padding-right: 36px; }
 .dt-hname { font-family: var(--head); font-weight: 400; font-size: 32px; line-height: 1.05; padding-right: 30px; margin-top: 2px; }
+.dt-hbrand b { color: var(--ink); }
 .dt-hbrand { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); margin-top: 4px; }
 .dt-img-wrap {
   height: min(300px, 60vw); overflow: hidden;
@@ -354,6 +358,7 @@ img { display: block; max-width: 100%; }
   .tc-product-visual { height: 150px; }
   .tc-card-name { font-size: 17px; }
   .tc-flavor { font-size: 14px; }
+  .tc-brand { font-size: 10px; letter-spacing: .1em; }
   .tc-meta { font-size: 11px; }
   .tc-price { font-size: 20px; }
   .cat-divider-name { font-size: 22px; }

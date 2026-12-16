@@ -225,6 +225,7 @@ function adminProductNotes(array $p): array {
     <button class="bulk-btn" onclick="bulkSetNouveau(1)">★ Nouveau</button>
     <button class="bulk-btn" onclick="bulkSetNouveau(0)">☆ Plus nouveau</button>
     <button class="bulk-btn bulk-price" onclick="bulkPricePrompt()">💶 Changer prix</button>
+    <button class="bulk-btn" onclick="bulkBrandPrompt()">🔤 Changer marque</button>
     <button class="bulk-btn" style="background:#6d28d9;color:#fff;border-color:#6d28d9" onclick="bulkCatPrompt()">🏷️ Changer catégorie</button>
     <button class="bulk-btn bulk-del"   onclick="bulkDelete()">🗑️ Supprimer</button>
     <button class="bulk-btn" style="background:#1a1a2e;color:#fff;border-color:#1a1a2e" onclick="bulkExportPDF()">PDF</button>
@@ -1125,6 +1126,19 @@ async function bulkSetNouveau(val) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ids, nouveau: val })
+  });
+  location.reload();
+}
+
+async function bulkBrandPrompt() {
+  const ids = getSelectedIds();
+  if (!ids.length) return;
+  const brand = prompt('Marque pour ' + ids.length + ' produit(s) (ex : JNR) :');
+  if (brand === null || !brand.trim()) return;
+  await adminFetch('../api/products.php?action=bulk_brand', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, brand: brand.trim() })
   });
   location.reload();
 }

@@ -75,8 +75,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .slide.on .s-text > :nth-child(3) { transition-delay: .24s; }
 .slide.on .s-text > :nth-child(4) { transition-delay: .36s; }
 .slide.on .s-text > :nth-child(5) { transition-delay: .48s; }
+.slide.on .s-text > :nth-child(6) { transition-delay: .6s; }
 .s-kick { color: var(--red); font-size: 16px; letter-spacing: .22em; text-transform: uppercase; margin-bottom: 8px; }
 .s-kick .s-new { display: inline-block; background: var(--red); color: #fff; padding: 2px 10px; margin-left: 8px; letter-spacing: .12em; transform: rotate(-3deg); }
+.s-brand { font-size: 22px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 4px; }
 .s-name { font-family: var(--head); font-weight: 400; font-size: 60px; line-height: 1.02; }
 .s-name.long { font-size: 46px; }
 .s-name.xlong { font-size: 38px; }
@@ -111,6 +113,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 @keyframes popIn { from { opacity: 0; transform: translateY(26px) scale(.92); } to { opacity: 1; transform: none; } }
 .i-row .i-img { height: 190px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .i-row .i-img img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; transform: scale(var(--z, 1)); }
+.i-row .i-brand { display: block; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-top: 8px; height: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+.i-row .i-brand + .i-name { margin-top: 2px; }
 .i-row .i-name { font-family: var(--head); font-size: 17px; line-height: 1.12; margin-top: 8px; height: 38px; overflow: hidden; text-align: left; }
 .i-row .i-price { font-family: var(--head); font-weight: 400; font-size: 24px; color: var(--red); text-align: left; margin-top: 4px; }
 .i-row .i-item.is-new::after {
@@ -187,6 +191,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .card-img { height: 180px; border: 1px solid var(--ink); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .card-img img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; transform: scale(var(--z, 1)); }
 .card-noimg { font-size: 54px; color: #bbb; }
+.card .br { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; margin-top: 8px; }
+.card .br + h3 { margin-top: 2px; }
 .card h3 { font-family: var(--head); font-weight: 400; font-size: 20px; line-height: 1.1; margin-top: 8px; }
 .card .fl { font-style: italic; color: var(--red); font-size: 15px; margin-top: 3px; }
 .card .row { display: flex; align-items: baseline; justify-content: space-between; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--ink); }
@@ -215,6 +221,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .d-img { height: 470px; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(circle at 40% 35%, #fff 0%, var(--tint) 85%); }
 .d-img img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; transform: scale(var(--z, 1)); }
 .d-kick { color: var(--red); font-size: 14px; letter-spacing: .22em; text-transform: uppercase; padding-right: 60px; }
+.d-brand { font-size: 17px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; margin-top: 8px; }
 .d-name { font-family: var(--head); font-weight: 400; font-size: 44px; line-height: 1.04; margin-top: 4px; padding-right: 50px; }
 .d-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .d-tags span { border: 1px solid var(--red); color: var(--red); font-style: italic; font-size: 17px; padding: 3px 12px; }
