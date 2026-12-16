@@ -234,6 +234,11 @@ function brandOf(p) {
   var b = String(p.brand || '').trim();
   return /^\d*$/.test(b) ? '' : b;
 }
+// Numéro de rayon (un nombre seul dans « Marque », ex. JNR n° 3)
+function refOf(p) {
+  var b = String(p.brand || '').trim();
+  return /^\d+$/.test(b) ? b : '';
+}
 
 function renderCard(p) {
   var imageUrl = safeImageUrl(p.image_url);
@@ -253,6 +258,7 @@ function renderCard(p) {
   return '<article class="tc-card" data-id="' + escapeHtml(p.id) + '" style="--img-zoom:' + zoom + '">'
     + (p.sur_commande ? '<span class="tc-pin">Sur commande</span>' : '')
     + (isNew(p) ? '<span class="tc-new">Nouveau !</span>' : '')
+    + (refOf(p) ? '<span class="tc-ref">N° ' + escapeHtml(refOf(p)) + '</span>' : '')
     + '<div class="tc-product-visual">' + imgHtml + '</div>'
     + (brandOf(p) ? '<div class="tc-brand">' + escapeHtml(brandOf(p)) + '</div>' : '')
     + '<h3 class="tc-card-name">' + name + '</h3>'
@@ -353,7 +359,7 @@ function showDetail(id, sourceCard) {
   + '  <button class="dt-close" onclick="closeDetail()" aria-label="Fermer">✕</button>'
   + (p.category_name ? '<div class="dt-cat">' + escapeHtml(p.category_name) + '</div>' : '')
   + '  <h2 class="dt-hname">' + escapeHtml(p.name || '') + '</h2>'
-  + (brandOf(p) || p.size ? '<div class="dt-hbrand">' + [brandOf(p) ? '<b>' + escapeHtml(brandOf(p)) + '</b>' : '', escapeHtml(p.size || '')].filter(Boolean).join(' · ') + '</div>' : '')
+  + (brandOf(p) || refOf(p) || p.size ? '<div class="dt-hbrand">' + [refOf(p) ? '<span class="dt-ref">N° ' + escapeHtml(refOf(p)) + '</span>' : '', brandOf(p) ? '<b>' + escapeHtml(brandOf(p)) + '</b>' : '', escapeHtml(p.size || '')].filter(Boolean).join(' · ') + '</div>' : '')
   +    imgHtml
   + (flavorTags ? '<div class="dt-tags">' + flavorTags + '</div>' : '')
   +    ytHtml

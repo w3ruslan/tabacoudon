@@ -40,6 +40,9 @@
   }
   // Marque du produit (un simple numéro n'est pas une marque : on l'ignore)
   function brand(p) { var b = String(p.brand || '').trim(); return /^\d*$/.test(b) ? '' : b; }
+  // Numéro de rayon : un nombre seul dans « Marque » (ex. JNR n° 3) aide à trouver l'article en boutique
+  function ref(p) { var b = String(p.brand || '').trim(); return /^\d+$/.test(b) ? b : ''; }
+  function refTag(p, cls) { return ref(p) ? '<span class="' + cls + '">N° ' + esc(ref(p)) + '</span>' : ''; }
   function nm(p) { return String(p.name || '').replace(/[\s\-–·,]+$/, ''); }
   function zoom(p) { var z = parseFloat(p.image_zoom); return z > 0 && z < 4 ? z : 1; }
   function isNew(p) {
@@ -164,6 +167,7 @@
     if (p.size) meta.push(esc(p.size));
     return '<article class="card" data-id="' + esc(p.id) + '">'
       + (isNew(p) ? '<span class="stamp-new">Nouveau !</span>' : '')
+      + refTag(p, 'ref')
       + '<div class="card-img">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" style="--z:' + zoom(p) + '" onerror="this.remove()">' : '<span class="card-noimg">❦</span>') + '</div>'
       + (brand(p) ? '<div class="br">' + esc(brand(p)) + '</div>' : '')
       + '<h3>' + esc(nm(p)) + '</h3>'
@@ -228,6 +232,7 @@
       + '<div class="d-img">' + (u ? '<img src="' + esc(u) + '" alt="" style="--z:' + zoom(p) + '">' : '<span class="card-noimg">❦</span>') + '</div>'
       + '<div>'
       + '<div class="d-kick">' + esc(p.category_name || 'Article') + (isNew(p) ? ' · Nouveauté' : '') + '</div>'
+      + refTag(p, 'd-ref')
       + (brand(p) ? '<div class="d-brand">' + esc(brand(p)) + '</div>' : '')
       + '<h2 class="d-name">' + esc(nm(p)) + '</h2>'
       + (fl.length ? '<div class="d-tags">' + fl.map(function (f) { return '<span>' + esc(cap(f)) + '</span>'; }).join('') + '</div>' : '')
@@ -292,7 +297,7 @@
 
   // Une vignette de page « groupe » : photo, nom, prix
   function groupItem(p) {
-    return '<div class="i-item' + (isNew(p) ? ' is-new' : '') + '">'
+    return '<div class="i-item' + (isNew(p) ? ' is-new' : '') + '">' + refTag(p, 'ref')
       + '<div class="i-img"><img src="' + esc(imgUrl(p)) + '" alt="" style="--z:' + zoom(p) + '"></div>'
       + '<span class="i-brand">' + esc(brand(p)) + '</span>'
       + '<span class="i-name">' + esc(nm(p)) + '</span>'
@@ -320,7 +325,7 @@
       var p = it.p, fl = flavorsOf(p).map(cap).join(' · ');
       return '<div class="s-media"><div class="s-disc"><img src="' + esc(imgUrl(p)) + '" alt="" style="--z:' + zoom(p) + '"></div></div>'
         + '<div class="s-text">'
-        + '<div class="s-kick">' + esc(p.category_name || 'À la une') + (isNew(p) ? '<span class="s-new">Nouveau !</span>' : '') + '</div>'
+        + '<div class="s-kick">' + esc(p.category_name || 'À la une') + (isNew(p) ? '<span class="s-new">Nouveau !</span>' : '') + refTag(p, 's-ref') + '</div>'
         + (brand(p) ? '<div class="s-brand">' + esc(brand(p)) + '</div>' : '')
         + '<h2 class="s-name' + nameClass(nm(p)) + '">' + esc(nm(p)) + '</h2>'
         + (fl ? '<div class="s-flav">' + esc(fl) + '</div>' : '<div></div>')
