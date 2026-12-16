@@ -273,30 +273,57 @@ function renderCard(p) {
     + '</article>';
 }
 
-// ─── À la une : un article mis en avant, change chaque jour ───
-function pickUne(products) {
-  var pool = products.filter(function(p){ return p.description && safeImageUrl(p.image_url) && p.price; });
-  if (!pool.length) return null;
-  var day = Math.floor(Date.now() / 86400000);
-  return pool[day % pool.length];
+// ─── À la une : tourne comme la page TV (toutes les 10 s, « Nouveau » plus souvent) ───
+var UNE_MS = 10000;
+var une = { timer: null, cur: null, hover: false, pauseUntil: 0, news: [], rest: [], ni: 0, ri: 0, turn: 0, sig: '' };
+
+function shuffleArr(a) {
+  a = a.slice();
+  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
 }
 
-function renderUne(show) {
-  var box = document.getElementById('une');
-  if (!box) return;
-  var p = show ? pickUne(productsCache) : null;
-  if (!p) { box.style.display = 'none'; box.innerHTML = ''; return; }
+// Produits avec photo et prix ; nouvelle donne quand la liste change ou qu'un tour est fini
+function uneDeal() {
+  var pool = productsCache.filter(function(p){ return safeImageUrl(p.image_url) && parseFloat(p.price) > 0; });
+  une.news = shuffleArr(pool.filter(isNew));
+  une.rest = shuffleArr(pool.filter(function(p){ return !isNew(p); }));
+  une.ni = 0; une.ri = 0;
+  une.sig = productsCache.length + ':' + pool.length;
+}
+
+// Un sur deux est une nouveauté (s'il y en a), sinon le suivant du paquet mélangé ; jamais deux fois de suite le même
+function uneNext() {
+  var sig = productsCache.length + ':' + productsCache.filter(function(p){ return safeImageUrl(p.image_url) && parseFloat(p.price) > 0; }).length;
+  if (sig !== une.sig) uneDeal();
+  if (!une.news.length && !une.rest.length) return null;
+  for (var tries = 0; tries < 4; tries++) {
+    var p;
+    une.turn++;
+    if (une.news.length && (une.turn % 2 === 0 || !une.rest.length)) {
+      if (une.ni >= une.news.length) { une.news = shuffleArr(une.news); une.ni = 0; }
+      p = une.news[une.ni++];
+    } else {
+      if (une.ri >= une.rest.length) { une.rest = shuffleArr(une.rest); une.ri = 0; }
+      p = une.rest[une.ri++];
+    }
+    if (!une.cur || String(p.id) !== String(une.cur.id) || une.news.length + une.rest.length < 2) return p;
+  }
+  return p;
+}
+
+function uneHtml(p) {
   var desc = String(p.description || '').replace(/https?:\/\/\S+/g, '').split('\n\n')[0].trim();
   var words = desc.split(/\s+/);
   if (words.length > 45) desc = words.slice(0, 45).join(' ') + '…';
   var flavor = (p.flavor || '').split(/[,\/]+/).map(function(f){ return f.trim(); }).filter(Boolean).join(', ');
-  box.innerHTML =
-      '<figure class="plate" data-id="' + escapeHtml(p.id) + '" style="--img-zoom:' + (parseFloat(p.image_zoom) || 1) + '">'
+  return '<figure class="plate" data-id="' + escapeHtml(p.id) + '" style="--img-zoom:' + (parseFloat(p.image_zoom) || 1) + '">'
+    + (refOf(p) ? '<span class="tc-ref">N° ' + escapeHtml(refOf(p)) + '</span>' : '')
     + '<div class="plate-img"><img src="' + safeImageUrl(p.image_url) + '" alt="' + escapeHtml(p.name || '') + '"></div>'
     + '<figcaption>Gravure : ' + escapeHtml(p.name || '') + '</figcaption>'
     + '</figure>'
     + '<div class="une-text">'
-    + '<div class="une-kicker">À la une · ' + escapeHtml(p.category_name || '') + '</div>'
+    + '<div class="une-kicker">À la une · ' + escapeHtml(p.category_name || '') + (isNew(p) ? ' <span class="une-new">Nouveau !</span>' : '') + '</div>'
     + (brandOf(p) ? '<div class="une-brand">' + escapeHtml(brandOf(p)) + '</div>' : '')
     + '<h2 class="une-title">' + escapeHtml(p.name || '') + '</h2>'
     + (flavor ? '<div class="une-deck">' + escapeHtml(flavor) + '</div>' : '')
@@ -306,7 +333,79 @@ function renderUne(show) {
     + '<button class="btn btn-fill une-more" data-id="' + escapeHtml(p.id) + '">Lire la suite</button>'
     + '</div>'
     + '</div>';
+}
+
+// Hauteur fixe = le plus grand article : la page ne saute pas quand l'article change
+function uneFixHeight() {
+  var box = document.getElementById('une');
+  if (!box || box.style.display === 'none' || !une.cur) return;
+  var keep = box.innerHTML, max = 0;
+  box.style.minHeight = '';
+  une.news.concat(une.rest).forEach(function(p){
+    box.innerHTML = uneHtml(p);
+    if (box.offsetHeight > max) max = box.offsetHeight;
+  });
+  box.innerHTML = keep;
+  if (max) box.style.minHeight = max + 'px';
+}
+
+function uneShow(p, animate) {
+  var box = document.getElementById('une');
+  if (!box || !p) return;
+  une.cur = p;
+  if (!animate) { box.innerHTML = uneHtml(p); return; }
+  // photo chargée d'abord, puis fondu
+  var img = new Image();
+  var go = function() {
+    if (une.cur !== p) return;
+    box.classList.add('une-fade');
+    setTimeout(function(){
+      if (une.cur !== p) return;
+      box.innerHTML = uneHtml(p);
+      box.classList.remove('une-fade');
+    }, 350);
+  };
+  img.onload = img.onerror = go;
+  img.src = safeImageUrl(p.image_url);
+}
+
+function uneTick() {
+  var box = document.getElementById('une');
+  var ov = document.getElementById('detailOverlay');
+  if (!box || box.style.display === 'none') return;
+  if (une.hover || Date.now() < une.pauseUntil || document.hidden) return;
+  if (ov && ov.style.display !== 'none') return;
+  uneShow(uneNext(), true);
+}
+
+function renderUne(show) {
+  var box = document.getElementById('une');
+  if (!box) return;
+  if (!show) {
+    box.style.display = 'none'; box.innerHTML = ''; une.cur = null;
+    if (une.timer) { clearInterval(une.timer); une.timer = null; }
+    return;
+  }
+  if (!une.cur || box.style.display === 'none' || !box.innerHTML) {
+    var p = uneNext();
+    if (!p) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    uneShow(p, false);
+  }
   box.style.display = 'grid';
+  if (une.fixedFor !== une.sig + ':' + window.innerWidth) { une.fixedFor = une.sig + ':' + window.innerWidth; uneFixHeight(); }
+  if (!une.timer) une.timer = setInterval(uneTick, UNE_MS);
+  if (!box.dataset.uneBound) {
+    box.dataset.uneBound = '1';
+    box.addEventListener('mouseenter', function(){ une.hover = true; });
+    box.addEventListener('mouseleave', function(){ une.hover = false; });
+    // sur téléphone : un toucher arrête la rotation 30 s pour laisser lire
+    box.addEventListener('touchstart', function(){ une.pauseUntil = Date.now() + 30000; }, { passive: true });
+    var rt = null;
+    window.addEventListener('resize', function(){
+      clearTimeout(rt);
+      rt = setTimeout(function(){ une.fixedFor = une.sig + ':' + window.innerWidth; uneFixHeight(); }, 300);
+    });
+  }
 }
 
 
