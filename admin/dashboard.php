@@ -11,6 +11,7 @@ $active     = count(array_filter($products, fn($p) => $p['active']));
 $hiddenCnt  = $total - $active;
 $newLimit   = time() - 45 * 86400;
 $newCnt     = count(array_filter($products, fn($p) => !empty($p['nouveau'])));
+$afficheCnt = count(array_filter($products, fn($p) => !empty($p['affiche'])));
 function adminPrice($v): string {
     return ($v !== null && $v !== '' && (float)$v > 0) ? number_format((float)$v, 2, ',', ' ') . ' €' : '';
 }
@@ -190,6 +191,7 @@ function adminProductNotes(array $p): array {
           <span><b><?= $active ?></b> visibles</span>
           <?php if ($hiddenCnt): ?><span><b><?= $hiddenCnt ?></b> masqués</span><?php endif; ?>
           <?php if ($newCnt): ?><span><b><?= $newCnt ?></b> nouveautés</span><?php endif; ?>
+          <span><b><?= $afficheCnt ?></b> à l'affiche<?= $afficheCnt ? '' : ' (auto)' ?></span>
           <span><b><?= count($categories) ?></b> catégories</span>
         </div>
       </div>
@@ -210,6 +212,9 @@ function adminProductNotes(array $p): array {
         <?php if ($newCnt): ?>
         <button class="admin-cat-tab tab-new" data-cat="new" onclick="filterAdminCat('new',this)">Nouveautés <small><?= $newCnt ?></small></button>
         <?php endif; ?>
+        <?php if ($afficheCnt): ?>
+        <button class="admin-cat-tab tab-affiche" data-cat="affiche" onclick="filterAdminCat('affiche',this)">📺 À l'affiche <small><?= $afficheCnt ?></small></button>
+        <?php endif; ?>
         <?php if ($hiddenCnt): ?>
         <button class="admin-cat-tab tab-hidden" data-cat="hidden" onclick="filterAdminCat('hidden',this)">Masqués <small><?= $hiddenCnt ?></small></button>
         <?php endif; ?>
@@ -224,6 +229,8 @@ function adminProductNotes(array $p): array {
     <button class="bulk-btn bulk-hide"  onclick="bulkSetActive(0)">🙈 Masquer</button>
     <button class="bulk-btn" onclick="bulkSetNouveau(1)">★ Nouveau</button>
     <button class="bulk-btn" onclick="bulkSetNouveau(0)">☆ Plus nouveau</button>
+    <button class="bulk-btn bulk-affiche" onclick="bulkSetAffiche(1)">📺 À l'affiche</button>
+    <button class="bulk-btn" onclick="bulkSetAffiche(0)">Retirer de l'affiche</button>
     <button class="bulk-btn bulk-price" onclick="bulkPricePrompt()">💶 Changer prix</button>
     <button class="bulk-btn" onclick="bulkBrandPrompt()">🔤 Changer marque</button>
     <button class="bulk-btn" style="background:#6d28d9;color:#fff;border-color:#6d28d9" onclick="bulkCatPrompt()">🏷️ Changer catégorie</button>
@@ -284,8 +291,8 @@ function adminProductNotes(array $p): array {
       <span class="dv-count"><?= $catCnt ?> produits</span>
     </div>
     <?php endif; ?>
-    <?php $isNew = !empty($p['nouveau']); $pj = json_encode($p, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP); ?>
-    <div class="admin-card <?= $p['active'] ? '' : 'inactive' ?>" id="row-<?= (int)$p['id'] ?>" data-new="<?= $isNew ? 1 : 0 ?>" data-id="<?= (int)$p['id'] ?>" data-cat="<?= (int)($p['category_id'] ?? 0) ?>" data-name="<?= h(strtolower($name.' '.($p['flavor']??'').' '.$brand.' '.($p['cat_name']??'').' '.$barcode.($rayon !== '' ? ' n°'.$rayon.' '.$rayon : ''))) ?>">
+    <?php $isNew = !empty($p['nouveau']); $isAff = !empty($p['affiche']); $pj = json_encode($p, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP); ?>
+    <div class="admin-card <?= $p['active'] ? '' : 'inactive' ?>" id="row-<?= (int)$p['id'] ?>" data-new="<?= $isNew ? 1 : 0 ?>" data-affiche="<?= $isAff ? 1 : 0 ?>" data-id="<?= (int)$p['id'] ?>" data-cat="<?= (int)($p['category_id'] ?? 0) ?>" data-name="<?= h(strtolower($name.' '.($p['flavor']??'').' '.$brand.' '.($p['cat_name']??'').' '.$barcode.($rayon !== '' ? ' n°'.$rayon.' '.$rayon : ''))) ?>">
       <article class="tc-card" style="--img-zoom: <?= number_format(max(1.0, (float)($p['image_zoom'] ?? 1)), 3) ?>">
         <label class="pc-check" title="Sélectionner"><input type="checkbox" class="row-check" value="<?= (int)$p['id'] ?>" onchange="updateBulkBar()"></label>
         <span class="drag-handle" title="Glisser pour changer l'ordre">⠿</span>
@@ -297,6 +304,7 @@ function adminProductNotes(array $p): array {
           <?php endif; ?>
           <div class="pc-badges">
             <?php if ($rayon !== ''): ?><span class="pc-badge ray">N° <?= h($rayon) ?></span><?php endif; ?>
+            <?php if ($isAff): ?><span class="pc-badge aff">📺 Affiche</span><?php endif; ?>
             <?php if ($isNew): ?><span class="pc-badge new">Nouveau</span><?php endif; ?>
             <?php if (!empty($p['sur_commande'])): ?><span class="pc-badge sc">Sur commande</span><?php endif; ?>
           </div>
@@ -490,6 +498,22 @@ function adminProductNotes(array $p): array {
             </div>
           </div>
 
+          <!-- À l'affiche toggle -->
+          <div class="form-group" style="margin:14px 0 0">
+            <div style="display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none" onclick="toggleAF()">
+              <div style="position:relative;width:48px;height:26px;flex-shrink:0" onclick="event.stopPropagation();toggleAF()">
+                <input type="checkbox" id="fAffiche" style="opacity:0;width:0;height:0;position:absolute" tabindex="-1">
+                <span id="afSlider" style="position:absolute;inset:0;border-radius:26px;background:#ddd;transition:.25s;pointer-events:none;">
+                  <span id="afKnob" style="position:absolute;width:20px;height:20px;border-radius:50%;background:white;top:3px;left:3px;transition:.25s;box-shadow:0 1px 4px rgba(0,0,0,.3);"></span>
+                </span>
+              </div>
+              <div>
+                <div style="font-size:14px;font-weight:700;color:#1a1a2e">📺 À l'affiche</div>
+                <div style="font-size:11px;color:#888;margin-top:2px">Tourne en haut du site (« À la une »), sur la TV et la tablette. Aucun produit à l'affiche = tout tourne automatiquement</div>
+              </div>
+            </div>
+          </div>
+
           <!-- Sur commande toggle -->
           <div class="form-group" style="margin:14px 0 0">
             <div style="display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none" onclick="toggleSC()">
@@ -578,6 +602,7 @@ function filterAdminCards() {
     var catMatch  = adminActiveCat === 0
       || (adminActiveCat === 'hidden' ? card.classList.contains('inactive')
         : adminActiveCat === 'new' ? card.dataset.new === '1'
+        : adminActiveCat === 'affiche' ? card.dataset.affiche === '1'
         : parseInt(card.dataset.cat) === adminActiveCat);
     var nameMatch = !q || (card.dataset.name || '').includes(q);
     var visible   = catMatch && nameMatch;
@@ -990,6 +1015,8 @@ function fillProductForm(p, keepBarcode) {
   if (scEl) { scEl.checked = parseInt(p.sur_commande || 0) === 1; updateScSlider(); }
   var nvEl = document.getElementById('fNouveau');
   if (nvEl) { nvEl.checked = parseInt(p.nouveau || 0) === 1; updateNvSlider(); }
+  var afEl = document.getElementById('fAffiche');
+  if (afEl) { afEl.checked = keepBarcode && parseInt(p.affiche || 0) === 1; updateAfSlider(); }
 
   var zoomEl = document.getElementById('fZoom');
   if (zoomEl) { var zv = parseFloat(p.image_zoom) || 1; zoomEl.value = zv; updateZoomDisplay(zv); }
@@ -1057,6 +1084,7 @@ async function saveProduct() {
     active:       parseInt(document.getElementById('fActive').value),
     sur_commande: document.getElementById('fSurCommande').checked ? 1 : 0,
     nouveau:      document.getElementById('fNouveau').checked ? 1 : 0,
+    affiche:      document.getElementById('fAffiche').checked ? 1 : 0,
     image_zoom:   parseFloat(document.getElementById('fZoom').value) || 1,
   };
 
@@ -1158,6 +1186,19 @@ async function bulkSetNouveau(val) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ids, nouveau: val })
+  });
+  location.reload();
+}
+
+async function bulkSetAffiche(val) {
+  const ids = getSelectedIds();
+  if (!ids.length) return;
+  if (!confirm((val ? 'Mettre à l\'affiche ' : 'Retirer de l\'affiche ') + ids.length + ' produit(s) ?'
+      + (val ? '\n\nSeuls les produits à l\'affiche tourneront en haut du site, sur la TV et la tablette.' : ''))) return;
+  await adminFetch('../api/products.php?action=bulk_affiche', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, affiche: val })
   });
   location.reload();
 }
@@ -1301,6 +1342,20 @@ function updateNvSlider() {
   if (knob)   knob.style.left         = checked ? '25px'    : '3px';
 }
 
+// ─── À l'affiche toggle ────────────────────────
+function toggleAF() {
+  var cb = document.getElementById('fAffiche');
+  cb.checked = !cb.checked;
+  updateAfSlider();
+}
+function updateAfSlider() {
+  var checked = document.getElementById('fAffiche').checked;
+  var slider  = document.getElementById('afSlider');
+  var knob    = document.getElementById('afKnob');
+  if (slider) slider.style.background = checked ? '#0f766e' : '#ddd';
+  if (knob)   knob.style.left         = checked ? '25px'    : '3px';
+}
+
 // ─── Sur commande toggle ──────────────────────
 function toggleSC() {
   var cb = document.getElementById('fSurCommande');
@@ -1402,6 +1457,8 @@ function clearForm() {
   // Un produit qu'on ajoute est « Nouveau » par défaut
   var nvEl = document.getElementById('fNouveau');
   if (nvEl) { nvEl.checked = true; updateNvSlider(); }
+  var afEl = document.getElementById('fAffiche');
+  if (afEl) { afEl.checked = false; updateAfSlider(); }
   var zoomEl = document.getElementById('fZoom');
   if (zoomEl) { zoomEl.value = 1; updateZoomDisplay(1); }
   const imgEl = document.getElementById('selectedImg');

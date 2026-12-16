@@ -127,7 +127,11 @@ if ($method === 'POST' && $action === 'add') {
         $data['image_zoom']   ?? 1.00,
         !empty($data['nouveau']) ? 1 : 0,
     ]);
-    echo json_encode(['id' => $db->lastInsertId(), 'ok' => true]);
+    $newId = $db->lastInsertId();
+    if (!empty($data['affiche'])) {
+        $db->prepare('UPDATE products SET affiche=1 WHERE id=?')->execute([$newId]);
+    }
+    echo json_encode(['id' => $newId, 'ok' => true]);
     exit;
 }
 
@@ -160,6 +164,10 @@ if ($method === 'PUT' && $action === 'edit') {
         !empty($data['nouveau']) ? 1 : 0,
         $data['id'],
     ]);
+    // « À l'affiche » : seulement s'il est envoyé
+    if (array_key_exists('affiche', $data)) {
+        $db->prepare('UPDATE products SET affiche=? WHERE id=?')->execute([!empty($data['affiche']) ? 1 : 0, $data['id']]);
+    }
     // N° de rayon : seulement s'il est envoyé (un ancien écran ne l'efface pas)
     if (array_key_exists('rayon', $data)) {
         $db->prepare('UPDATE products SET rayon=? WHERE id=?')->execute([cleanRayon($data['rayon']), $data['id']]);
@@ -205,6 +213,22 @@ if ($method === 'POST' && $action === 'bulk_nouveau') {
         $db   = getDB();
         $ph   = implode(',', array_fill(0, count($ids), '?'));
         $stmt = $db->prepare("UPDATE products SET nouveau=? WHERE id IN ($ph)");
+        $stmt->execute(array_merge([$val], $ids));
+    }
+    echo json_encode(['ok' => true]);
+    exit;
+}
+
+// ── POST — bulk « À l'affiche » oui/non ───────────
+if ($method === 'POST' && $action === 'bulk_affiche') {
+    if (!isset($_SESSION['admin'])) { http_response_code(403); exit; }
+    $data = json_decode(file_get_contents('php://input'), true);
+    $ids  = array_map('intval', $data['ids'] ?? []);
+    $val  = !empty($data['affiche']) ? 1 : 0;
+    if ($ids) {
+        $db   = getDB();
+        $ph   = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $db->prepare("UPDATE products SET affiche=? WHERE id IN ($ph)");
         $stmt->execute(array_merge([$val], $ids));
     }
     echo json_encode(['ok' => true]);

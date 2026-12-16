@@ -124,6 +124,21 @@ function ensureSchema(PDO $pdo): void {
         // Ne jamais faire tomber le site pour ça.
     }
 
+    // « À l'affiche » : produits choisis dans l'admin pour la une du site, la TV et la tablette.
+    // Aucun produit choisi = tout tourne automatiquement comme avant.
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?'
+        );
+        $stmt->execute(['products', 'affiche']);
+        if ((int)$stmt->fetchColumn() === 0) {
+            $pdo->exec('ALTER TABLE `products` ADD COLUMN `affiche` TINYINT(1) NOT NULL DEFAULT 0');
+        }
+    } catch (PDOException $e) {
+        // Ne jamais faire tomber le site pour ça.
+    }
+
     // « N° de rayon » : numéro donné à la main pour retrouver l'article en boutique.
     // À la création de la colonne, les numéros écrits jusque-là dans « Marque » (JNR 1 à 36)
     // y sont déplacés, et la marque devient « JNR » pour les produits JNR.

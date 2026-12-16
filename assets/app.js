@@ -284,17 +284,30 @@ function shuffleArr(a) {
 }
 
 // Produits avec photo et prix ; nouvelle donne quand la liste change ou qu'un tour est fini
+// Produits « À l'affiche » choisis dans l'admin ; s'il n'y en a aucun, tous les produits
+function unePool() {
+  var ok = productsCache.filter(function(p){ return safeImageUrl(p.image_url) && parseFloat(p.price) > 0; });
+  var aff = ok.filter(function(p){ return String(p.affiche) === '1'; });
+  return aff.length ? { list: aff, affiche: true } : { list: ok, affiche: false };
+}
+
 function uneDeal() {
-  var pool = productsCache.filter(function(p){ return safeImageUrl(p.image_url) && parseFloat(p.price) > 0; });
-  une.news = shuffleArr(pool.filter(isNew));
-  une.rest = shuffleArr(pool.filter(function(p){ return !isNew(p); }));
+  var pool = unePool();
+  if (pool.affiche) {
+    une.news = [];
+    une.rest = shuffleArr(pool.list);
+  } else {
+    une.news = shuffleArr(pool.list.filter(isNew));
+    une.rest = shuffleArr(pool.list.filter(function(p){ return !isNew(p); }));
+  }
   une.ni = 0; une.ri = 0;
-  une.sig = productsCache.length + ':' + pool.length;
+  une.sig = productsCache.length + ':' + pool.list.length + ':' + pool.affiche;
 }
 
 // Un sur deux est une nouveauté (s'il y en a), sinon le suivant du paquet mélangé ; jamais deux fois de suite le même
 function uneNext() {
-  var sig = productsCache.length + ':' + productsCache.filter(function(p){ return safeImageUrl(p.image_url) && parseFloat(p.price) > 0; }).length;
+  var pool = unePool();
+  var sig = productsCache.length + ':' + pool.list.length + ':' + pool.affiche;
   if (sig !== une.sig) uneDeal();
   if (!une.news.length && !une.rest.length) return null;
   for (var tries = 0; tries < 4; tries++) {
@@ -352,6 +365,7 @@ function uneFixHeight() {
 function uneShow(p, animate) {
   var box = document.getElementById('une');
   if (!box || !p) return;
+  if (animate && une.cur && String(une.cur.id) === String(p.id)) return; // un seul produit à l'affiche : on ne le recharge pas
   une.cur = p;
   if (!animate) { box.innerHTML = uneHtml(p); return; }
   // photo chargée d'abord, puis fondu

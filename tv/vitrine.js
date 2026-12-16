@@ -271,7 +271,28 @@
     $('aTicker').innerHTML = one + one;
   }
 
+  // Produits « À l'affiche » choisis dans l'admin (aucun = tout tourne comme avant)
+  function isAffiche(p) { return String(p.affiche) === '1'; }
+  function affichePool() { return products.filter(function (p) { return isAffiche(p) && imgUrl(p) && parseFloat(p.price) > 0; }); }
+
   function buildDeck() {
+    var aff = affichePool();
+    if (aff.length) {
+      // Seulement les produits à l'affiche ; après chaque série : sélection groupée ou infos boutique
+      var amix = shuffle(aff), n = Math.min(5, amix.length);
+      var agroups = aff.length >= 3 ? ['aff5', 'info'] : ['info'];
+      var ainfos = ['hours', 'count', 'cats'], ag = 0, ai = 0;
+      deck = [];
+      amix.forEach(function (p, k) {
+        deck.push({ t: 'p', p: p });
+        if (k % n === n - 1) {
+          var t = agroups[ag++ % agroups.length];
+          deck.push({ t: t === 'info' ? ainfos[ai++ % ainfos.length] : t });
+        }
+      });
+      deckPos = 0;
+      return;
+    }
     var pool = products.filter(function (p) { return imgUrl(p) && parseFloat(p.price) > 0; });
     var fresh = shuffle(pool.filter(isNew));
     var others = shuffle(pool.filter(function (p) { return !isNew(p); }));
@@ -346,6 +367,15 @@
       return '<div class="i-kick">Tout juste arrivés</div><div class="i-title">Nouveautés !</div>'
         + '<div class="i-row">' + news.map(groupItem).join('') + '</div>'
         + '<div class="i-sub">Demandez-les au comptoir.</div>';
+    }
+    if (it.t === 'aff5') {
+      var sel = shuffle(affichePool()).slice(0, 5);
+      if (sel.length) {
+        return '<div class="i-kick">Notre sélection</div><div class="i-title">À l’affiche</div>'
+          + '<div class="i-row">' + sel.map(groupItem).join('') + '</div>'
+          + '<div class="i-sub">Demandez-les au comptoir.</div>';
+      }
+      it = { t: 'hours' };
     }
     if (it.t === 'cat5') {
       var grp = pickCategoryGroup();

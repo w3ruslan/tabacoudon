@@ -301,3 +301,9 @@ input:focus, select:focus, textarea#fDesc:focus { border-color: var(--text); out
   .modal-actions { padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
   .modal-actions button { flex: 1; }
 }
+
+/* « À l'affiche » */
+.pc-badge.aff { background: #0f766e; border-color: #0f766e; color: #fff; }
+.bulk-btn.bulk-affiche, .bulk-bar .bulk-btn.bulk-affiche { background: #0f766e !important; border-color: #0f766e !important; }
+.admin-cat-tab.tab-affiche { border-color: #0f766e; color: #0f766e; }
+.admin-cat-tab.tab-affiche.active { background: #0f766e; color: #fff; }
