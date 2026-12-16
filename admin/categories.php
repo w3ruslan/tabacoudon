@@ -39,6 +39,16 @@ $categories = $db->query('SELECT * FROM categories ORDER BY display_order')->fet
     .form-modal { padding:24px 28px; }
     .form-modal .form-row { display:flex; gap:16px; margin-bottom:14px; }
     .form-modal .form-group { flex:1; }
+    @media (max-width: 560px) {
+      .cat-table th, .cat-table td { padding:10px 8px; }
+      .cat-table th:nth-child(2), .cat-table td:nth-child(2) { display:none; }
+      .cat-table th:nth-child(4), .cat-table td:nth-child(4) { width:auto !important; }
+      .cat-table td:last-child { white-space:nowrap; }
+      .icon-preview { font-size:24px; }
+      .form-modal { padding:16px; }
+      .form-modal .form-row { flex-direction:column; gap:0; }
+      .form-modal .form-row .form-group { margin-bottom:12px; }
+    }
     .emoji-hint { font-size:12px; color:var(--muted); margin-top:4px; }
 
     .icon-picker {

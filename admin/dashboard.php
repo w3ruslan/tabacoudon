@@ -193,7 +193,7 @@ function adminProductNotes(array $p): array {
           <span><b><?= count($categories) ?></b> catégories</span>
         </div>
       </div>
-      <button class="btn-primary" onclick="openAddModal()">+ Ajouter un produit</button>
+      <button class="btn-primary" onclick="openAddModal()">+ Ajouter<span class="hide-sm"> un produit</span></button>
     </div>
     <div class="admin-filter-bar">
       <div class="p-tools">
