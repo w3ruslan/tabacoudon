@@ -115,6 +115,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, syste
 .pc-badges { position: absolute; left: 8px; bottom: 8px; z-index: 2; display: flex; gap: 4px; flex-wrap: wrap; }
 .pc-badge { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 3px 7px; border-radius: 5px; background: #fff; border: 1px solid var(--border); }
 .pc-badge.new { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pc-badge.ray { background: #e30613; border-color: #e30613; color: #fff; font-size: 12px; }
+.brand-rayon { display: flex; gap: 10px; }
+.brand-rayon .br-brand { flex: 1; min-width: 0; }
+.brand-rayon .br-rayon { width: 118px; flex: none; }
+.brand-rayon input { width: 100%; }
+.brand-rayon .br-rayon input { font-weight: 800; color: #e30613; text-align: center; }
+.rayon-info { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+.rayon-info.warn { color: #b45309; font-weight: 700; }
 .pc-badge.sc { background: #fff4dd; border-color: #f2c46d; color: #8a5a00; }
 .pc-badge.nobc { background: #f3f2ee; color: var(--muted); }
 

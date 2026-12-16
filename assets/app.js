@@ -234,8 +234,10 @@ function brandOf(p) {
   var b = String(p.brand || '').trim();
   return /^\d*$/.test(b) ? '' : b;
 }
-// Numéro de rayon (un nombre seul dans « Marque », ex. JNR n° 3)
+// Numéro de rayon (champ « N° de rayon » de l'admin ; ancien : un nombre seul dans « Marque »)
 function refOf(p) {
+  var r = String(p.rayon || '').trim();
+  if (r) return r;
   var b = String(p.brand || '').trim();
   return /^\d+$/.test(b) ? b : '';
 }

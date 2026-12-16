@@ -272,6 +272,7 @@ function adminProductNotes(array $p): array {
       $price = !empty($p['price']) ? '€' . number_format((float)$p['price'], 2) : '';
       $name = trim((string)($p['name'] ?? '')) ?: 'Produit';
       $brand = trim((string)($p['brand'] ?? ''));
+      $rayon = trim((string)($p['rayon'] ?? ''));
       $size = trim((string)($p['size'] ?? ''));
       $barcode = trim((string)($p['barcode'] ?? ''));
       $thisCatId = (int)($p['category_id'] ?? 0);
@@ -284,7 +285,7 @@ function adminProductNotes(array $p): array {
     </div>
     <?php endif; ?>
     <?php $isNew = !empty($p['nouveau']); $pj = json_encode($p, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP); ?>
-    <div class="admin-card <?= $p['active'] ? '' : 'inactive' ?>" id="row-<?= (int)$p['id'] ?>" data-new="<?= $isNew ? 1 : 0 ?>" data-id="<?= (int)$p['id'] ?>" data-cat="<?= (int)($p['category_id'] ?? 0) ?>" data-name="<?= h(strtolower($name.' '.($p['flavor']??'').' '.$brand.' '.($p['cat_name']??'').' '.$barcode)) ?>">
+    <div class="admin-card <?= $p['active'] ? '' : 'inactive' ?>" id="row-<?= (int)$p['id'] ?>" data-new="<?= $isNew ? 1 : 0 ?>" data-id="<?= (int)$p['id'] ?>" data-cat="<?= (int)($p['category_id'] ?? 0) ?>" data-name="<?= h(strtolower($name.' '.($p['flavor']??'').' '.$brand.' '.($p['cat_name']??'').' '.$barcode.($rayon !== '' ? ' n°'.$rayon.' '.$rayon : ''))) ?>">
       <article class="tc-card" style="--img-zoom: <?= number_format(max(1.0, (float)($p['image_zoom'] ?? 1)), 3) ?>">
         <label class="pc-check" title="Sélectionner"><input type="checkbox" class="row-check" value="<?= (int)$p['id'] ?>" onchange="updateBulkBar()"></label>
         <span class="drag-handle" title="Glisser pour changer l'ordre">⠿</span>
@@ -295,6 +296,7 @@ function adminProductNotes(array $p): array {
             <span class="pc-noimg">📷</span>
           <?php endif; ?>
           <div class="pc-badges">
+            <?php if ($rayon !== ''): ?><span class="pc-badge ray">N° <?= h($rayon) ?></span><?php endif; ?>
             <?php if ($isNew): ?><span class="pc-badge new">Nouveau</span><?php endif; ?>
             <?php if (!empty($p['sur_commande'])): ?><span class="pc-badge sc">Sur commande</span><?php endif; ?>
           </div>
@@ -405,8 +407,17 @@ function adminProductNotes(array $p): array {
               <input type="text" id="fName" placeholder="ex: Elfbar 600 Blueberry Ice">
             </div>
             <div class="form-group">
-              <label>Marque</label>
-              <input type="text" id="fBrand" placeholder="ex: Elfbar">
+              <div class="brand-rayon">
+                <div class="br-brand">
+                  <label>Marque</label>
+                  <input type="text" id="fBrand" placeholder="ex: Elfbar">
+                </div>
+                <div class="br-rayon">
+                  <label>N° de rayon</label>
+                  <input type="text" id="fRayon" inputmode="numeric" maxlength="10" placeholder="—" oninput="checkRayon()">
+                </div>
+              </div>
+              <div class="rayon-info" id="rayonInfo"></div>
             </div>
           </div>
 
@@ -513,6 +524,24 @@ function adminProductNotes(array $p): array {
 </div>
 
 <script>
+// N° de rayon déjà utilisés (pour le dernier numéro et les doublons)
+const RAYONS = <?= json_encode(array_values(array_map(fn($q) => ['id' => (int)$q['id'], 'name' => (string)$q['name'], 'rayon' => trim((string)($q['rayon'] ?? ''))], array_filter($products, fn($q) => trim((string)($q['rayon'] ?? '')) !== ''))), JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+function checkRayon() {
+  const box = document.getElementById('rayonInfo');
+  if (!box) return;
+  const val = document.getElementById('fRayon').value.trim();
+  const id  = parseInt(document.getElementById('editId').value || 0);
+  const nums = RAYONS.map(r => parseInt(r.rayon)).filter(n => !isNaN(n));
+  const last = nums.length ? Math.max.apply(null, nums) : 0;
+  const dup  = val ? RAYONS.find(r => r.rayon.toLowerCase() === val.toLowerCase() && r.id !== id) : null;
+  if (dup) {
+    box.className = 'rayon-info warn';
+    box.textContent = '⚠️ Le N° ' + val + ' est déjà utilisé par « ' + dup.name + ' »';
+  } else {
+    box.className = 'rayon-info';
+    box.textContent = (last ? 'Dernier N° utilisé : ' + last + ' · ' : '') + 'vide = pas de numéro';
+  }
+}
 const CSRF_TOKEN = <?= json_encode(csrfToken(), JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 const CATEGORIES = <?= json_encode($categories, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 async function adminFetch(url, options) {
@@ -944,6 +973,8 @@ function copyProduct(p) {
 function fillProductForm(p, keepBarcode) {
   document.getElementById('fName').value    = p.name    || '';
   document.getElementById('fBrand').value   = p.brand   || '';
+  document.getElementById('fRayon').value   = keepBarcode ? (p.rayon || '') : '';
+  checkRayon();
   document.getElementById('fFlavor').value  = p.flavor  || '';
   document.getElementById('fSize').value    = p.size    || '';
   document.getElementById('fPrice').value   = p.price   || '';
@@ -1015,6 +1046,7 @@ async function saveProduct() {
     id:          id || undefined,
     name,
     brand:       document.getElementById('fBrand').value.trim(),
+    rayon:       document.getElementById('fRayon').value.trim(),
     flavor:      document.getElementById('fFlavor').value.trim(),
     size:        document.getElementById('fSize').value.trim(),
     description: document.getElementById('fDesc').value.trim(),
@@ -1359,7 +1391,8 @@ function cardZoomBlur(productId, inputEl) {
 }
 
 function clearForm() {
-  ['fName','fBrand','fFlavor','fSize','fBarcode','fPrice'].forEach(id => document.getElementById(id).value = '');
+  ['fName','fBrand','fRayon','fFlavor','fSize','fBarcode','fPrice'].forEach(id => document.getElementById(id).value = '');
+  checkRayon();
   setBarcodeWarning(null);
   document.getElementById('fDesc').value     = '';
   document.getElementById('fCategory').value = '';

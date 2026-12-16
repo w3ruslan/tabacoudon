@@ -581,7 +581,7 @@ function renderCard(p) {
     + '</div>'
     + '<div class="p-info">'
     + '<div class="p-name">' + esc(p.name) + '</div>'
-    + (p.brand ? '<div class="p-brand">' + esc(p.brand) + '</div>' : '')
+    + (p.brand || p.rayon ? '<div class="p-brand">' + esc([p.rayon ? 'N° ' + p.rayon : '', p.brand || ''].filter(Boolean).join(' · ')) + '</div>' : '')
     + notesHtml
     + '<div class="p-meta">'
     + (p.size  ? '<span class="p-size">' + esc(p.size) + '</span>' : '<span></span>')
@@ -675,6 +675,7 @@ function applyFilter() {
     var qOk   = !searchQ
       || (p.name||'').toLowerCase().includes(searchQ)
       || (p.brand||'').toLowerCase().includes(searchQ)
+      || (p.rayon && String(p.rayon).toLowerCase() === searchQ.replace(/^n°\s*/, ''))
       || (p.flavor||'').toLowerCase().includes(searchQ);
     return catOk && qOk;
   });
@@ -700,7 +701,7 @@ function openOv(id) {
   }
 
   document.getElementById('ov-name').textContent  = p.name || '';
-  document.getElementById('ov-brand').textContent = (p.brand||'') + (p.size ? ' · ' + p.size : '');
+  document.getElementById('ov-brand').textContent = [p.rayon ? 'N° ' + p.rayon : '', p.brand || '', p.size || ''].filter(Boolean).join(' · ');
 
   var tags = '';
   if (p.flavor) {

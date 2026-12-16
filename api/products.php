@@ -95,6 +95,10 @@ if ($method === 'GET' && $action === 'check_barcode') {
     exit;
 }
 
+function cleanRayon($v): string {
+    return mb_substr(trim((string)$v), 0, 10);
+}
+
 // ── POST — ajouter produit ────────────────────────
 if ($method === 'POST' && $action === 'add') {
     $data = json_decode(file_get_contents('php://input'), true);
@@ -106,11 +110,12 @@ if ($method === 'POST' && $action === 'add') {
         exit;
     }
     $stmt = $db->prepare('INSERT INTO products
-        (name, brand, flavor, size, barcode, category_id, price, image_url, description, sur_commande, image_zoom, nouveau)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        (name, brand, rayon, flavor, size, barcode, category_id, price, image_url, description, sur_commande, image_zoom, nouveau)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $stmt->execute([
         $data['name']         ?? '',
         $data['brand']        ?? '',
+        cleanRayon($data['rayon'] ?? ''),
         $data['flavor']       ?? '',
         $data['size']         ?? '',
         $data['barcode']      ?? '',
@@ -155,6 +160,10 @@ if ($method === 'PUT' && $action === 'edit') {
         !empty($data['nouveau']) ? 1 : 0,
         $data['id'],
     ]);
+    // N° de rayon : seulement s'il est envoyé (un ancien écran ne l'efface pas)
+    if (array_key_exists('rayon', $data)) {
+        $db->prepare('UPDATE products SET rayon=? WHERE id=?')->execute([cleanRayon($data['rayon']), $data['id']]);
+    }
     echo json_encode(['ok' => true]);
     exit;
 }

@@ -40,8 +40,11 @@
   }
   // Marque du produit (un simple numéro n'est pas une marque : on l'ignore)
   function brand(p) { var b = String(p.brand || '').trim(); return /^\d*$/.test(b) ? '' : b; }
-  // Numéro de rayon : un nombre seul dans « Marque » (ex. JNR n° 3) aide à trouver l'article en boutique
-  function ref(p) { var b = String(p.brand || '').trim(); return /^\d+$/.test(b) ? b : ''; }
+  // Numéro de rayon (champ « N° de rayon » de l'admin) : aide à trouver l'article en boutique
+  function ref(p) {
+    var r = String(p.rayon || '').trim(); if (r) return r;
+    var b = String(p.brand || '').trim(); return /^\d+$/.test(b) ? b : '';
+  }
   function refTag(p, cls) { return ref(p) ? '<span class="' + cls + '">N° ' + esc(ref(p)) + '</span>' : ''; }
   function nm(p) { return String(p.name || '').replace(/[\s\-–·,]+$/, ''); }
   function zoom(p) { var z = parseFloat(p.image_zoom); return z > 0 && z < 4 ? z : 1; }
