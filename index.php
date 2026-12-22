@@ -8,7 +8,41 @@ $assetV = function (string $f): int { return (int)@filemtime(__DIR__ . '/assets/
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#ffffff">
-  <title><?= SHOP_NAME ?> — Catalogue E-Liquid</title>
+  <title><?= SHOP_NAME ?> — Bureau de tabac à Oudon (44)</title>
+  <meta name="description" content="Tabacoudon, bureau de tabac au 57 rue Alphonse Fouschard à Oudon (44521). Ouvert 7 jours sur 7. Horaires, itinéraire, téléphone et catalogue des articles en boutique. Site réservé aux majeurs.">
+  <link rel="canonical" href="https://tabacoudon.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="Tabacoudon">
+  <meta property="og:url" content="https://tabacoudon.com/">
+  <meta property="og:title" content="Tabacoudon — Bureau de tabac à Oudon">
+  <meta property="og:description" content="57 rue Alphonse Fouschard, 44521 Oudon · Ouvert 7 jours sur 7">
+  <meta property="og:image" content="https://tabacoudon.com/assets/partage.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    "name": "Tabacoudon",
+    "description": "Bureau de tabac à Oudon",
+    "url": "https://tabacoudon.com/",
+    "image": "https://tabacoudon.com/assets/partage.png",
+    "telephone": "+33753753545",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "57 rue Alphonse Fouschard",
+      "postalCode": "44521",
+      "addressLocality": "Oudon",
+      "addressCountry": "FR"
+    },
+    "openingHoursSpecification": [
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "07:00", "closes": "21:00" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday", "Sunday", "PublicHolidays"], "opens": "08:30", "closes": "21:00" }
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">

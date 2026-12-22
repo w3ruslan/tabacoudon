@@ -421,6 +421,14 @@
     } catch (e) { cb(null); }
   }
 
+  // Nom sur 2 lignes, texte long… : on resserre jusqu'à ce que le prix ne touche plus le bandeau noir
+  function fitText(el, stage) {
+    var txt = el.querySelector('.s-text'), box = document.querySelector('.a-touch');
+    if (!txt || !box) return;
+    var limit = box.offsetTop - stage.offsetTop - 18;
+    for (var i = 1; i <= 3 && txt.offsetTop + txt.offsetHeight > limit; i++) el.classList.add('serre' + i);
+  }
+
   function showSlide() {
     if (!deck.length) return;
     var it = deck[deckPos % deck.length];
@@ -431,6 +439,7 @@
     el.className = 'slide' + (it.t === 'p' ? ' prod' : ' info');
     el.innerHTML = slideHtml(it);
     stage.appendChild(el);
+    if (it.t === 'p') fitText(el, stage);
     var go = function () {
       requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('on'); }); });
       slideEls.forEach(function (o) { o.classList.remove('on'); setTimeout(function () { o.remove(); }, 1000); });

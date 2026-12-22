@@ -11,6 +11,9 @@ RewriteRule ^uploads/([a-zA-Z0-9._-]+\.(?:jpe?g|png|gif|webp))$ /img.php?f=$1 [L
 <Files "config.local.php">
     Deny from all
 </Files>
+<Files "maj_2026_12.php">
+    Deny from all
+</Files>
 <Files "config.keys.php">
     Deny from all
 </Files>

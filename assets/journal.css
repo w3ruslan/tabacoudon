@@ -210,9 +210,10 @@ img { display: block; max-width: 100%; }
   mix-blend-mode: multiply;
 }
 .tc-no-img { font-size: 56px; color: var(--ink-soft); }
-.tc-brand { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); margin-top: 9px; }
+.tc-brand { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+.tc-line { display: flex; justify-content: space-between; align-items: center; gap: 4px 8px; margin-top: 9px; }
 .tc-card-name { font-family: var(--head); font-weight: 400; font-size: 21px; line-height: 1.1; margin-top: 9px; transition: color .15s; }
-.tc-brand + .tc-card-name { margin-top: 2px; }
+.tc-line + .tc-card-name { margin-top: 2px; }
 .tc-flavor { font-style: italic; font-size: 16px; color: var(--red); margin-top: 3px; }
 .tc-meta { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); margin-top: 3px; }
 .tc-row {
@@ -225,12 +226,12 @@ img { display: block; max-width: 100%; }
 .tc-more { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--red); white-space: nowrap; }
 .tc-card:hover .tc-more { text-decoration: underline; }
 
-/* ── « Nouveau ! » : petit tampon rouge ── */
+/* ── « Nouveau ! » : petit tampon rouge, sous la photo (ne cache plus rien) ── */
 .tc-new {
-  position: absolute; top: 12px; right: 12px; z-index: 2;
+  flex: 0 0 auto; margin-left: auto; white-space: nowrap;
   border: 2px solid var(--red); color: var(--red); background: #fff;
   font-family: var(--head); font-size: 15px; line-height: 1;
-  padding: 5px 8px 4px; transform: rotate(6deg);
+  padding: 4px 7px 3px; transform: rotate(-3deg);
 }
 
 /* ── La boutique ── */
@@ -361,7 +362,7 @@ img { display: block; max-width: 100%; }
   .boutique-grid { grid-template-columns: 1fr; }
   .boutique-col { border-right: 0; border-bottom: 1px solid var(--ink); }
   .boutique-col:last-child { border-bottom: 0; }
-  .tc-new { top: 10px; right: 10px; font-size: 12px; padding: 4px 6px 3px; }
+  .tc-new { font-size: 11px; padding: 3px 5px 2px; }
   .tc-more { display: none; }
   .tools-btns .btn { width: 100%; font-size: 13px; letter-spacing: .1em; padding: 9px 8px; }
   .sort-select { max-width: none; }

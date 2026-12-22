@@ -104,6 +104,26 @@ function getSortedProducts(arr) {
   return s;
 }
 
+// ─── Recherche (la même que sur la tablette) ───
+// Sans accents ni majuscules ; chaque mot tapé doit se retrouver ; « 12 » ou « n°12 » = N° de rayon d'abord
+function norm(s) {
+  return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/[’`]/g, "'").trim();
+}
+function searchText(p) {
+  if (!p._s) p._s = norm([p.name, brandOf(p), p.flavor, p.size, p.category_name, String(p.description || '').replace(/https?:\/\/\S+/g, ''), 'n' + refOf(p)].join(' '));
+  return p._s;
+}
+function searchProducts(query) {
+  var q = norm(query).replace(/n\s*[°o]\s*(\d)/g, 'n$1');
+  if (!q) return productsCache;
+  var words = q.split(/\s+/);
+  var byRef = function(p) { return words.some(function(w) { return refOf(p) && w.replace(/^n(?=\d)/, '') === refOf(p); }) ? 0 : 1; };
+  return productsCache.filter(function(p) {
+    var txt = searchText(p);
+    return words.every(function(w) { return (/^\d+$/.test(w) && refOf(p) === w) || txt.indexOf(w) !== -1; });
+  }).sort(function(a, b) { return byRef(a) - byRef(b); });
+}
+
 function updateProductCount(n) {
   var el = document.getElementById('productCount');
   if (el) el.textContent = n + ' article' + (n !== 1 ? 's' : '');
@@ -112,16 +132,8 @@ function updateProductCount(n) {
 function applySort() {
   var sel = document.getElementById('sortSelect');
   currentSort = sel ? sel.value : '';
-  var q = (document.getElementById('searchInput')||{}).value || '';
-  var ql = q.trim().toLowerCase();
-  var base = ql
-    ? productsCache.filter(function(p){
-        return (p.name||'').toLowerCase().indexOf(ql)!==-1
-            || (p.flavor||'').toLowerCase().indexOf(ql)!==-1
-            || (p.brand||'').toLowerCase().indexOf(ql)!==-1;
-      })
-    : productsCache;
-  var sorted = getSortedProducts(base);
+  var ql = ((document.getElementById('searchInput')||{}).value || '').trim();
+  var sorted = getSortedProducts(searchProducts(ql));
   var grid  = document.getElementById('productGrid');
   var empty = document.getElementById('emptyState');
   updateProductCount(sorted.length);
@@ -168,15 +180,8 @@ function filterProducts(query) {
   clear.style.display = query ? 'flex' : 'none';
   renderUne(currentCat === 0 && !query.trim());
 
-  var q = query.trim().toLowerCase();
-  var base = q
-    ? productsCache.filter(function(p) {
-        return (p.name   || '').toLowerCase().indexOf(q) !== -1
-            || (p.flavor || '').toLowerCase().indexOf(q) !== -1
-            || (p.brand  || '').toLowerCase().indexOf(q) !== -1;
-      })
-    : productsCache;
-  var sorted = getSortedProducts(base);
+  var q = query.trim();
+  var sorted = getSortedProducts(searchProducts(q));
   updateProductCount(sorted.length);
 
   if (!sorted.length) {
@@ -242,10 +247,21 @@ function refOf(p) {
   return /^\d+$/.test(b) ? b : '';
 }
 
+// Marque affichée seulement si elle ne répète pas la rubrique juste à côté (« JNR · JNR »)
+function brandUnlessCat(p) {
+  var b = brandOf(p);
+  return norm(b) === norm(p.category_name) ? '' : b;
+}
+// Contenance affichée seulement si elle ne répète pas la saveur (« 25 TIR » deux fois)
+function sizeOf(p) {
+  var s = String(p.size || '').trim();
+  return norm(s) === norm(p.flavor) ? '' : s;
+}
+
 function renderCard(p) {
   var imageUrl = safeImageUrl(p.image_url);
   var name     = escapeHtml(p.name || '');
-  var size     = escapeHtml(p.size || '');
+  var size     = escapeHtml(sizeOf(p));
   var zoom     = parseFloat(p.image_zoom) || 1;
   var flavor   = escapeHtml((p.flavor || '').split(/[,\/]+/).map(function(f){ return f.trim(); }).filter(Boolean).join(', '));
 
@@ -255,14 +271,13 @@ function renderCard(p) {
 
   var meta = [];
   if (size) meta.push(size);
-  if (!flavor && p.category_name) meta.push(escapeHtml(p.category_name));
+  if (!flavor && p.category_name && norm(p.category_name) !== norm(brandOf(p))) meta.push(escapeHtml(p.category_name));
 
   return '<article class="tc-card" data-id="' + escapeHtml(p.id) + '" style="--img-zoom:' + zoom + '">'
     + (p.sur_commande ? '<span class="tc-pin">Sur commande</span>' : '')
-    + (isNew(p) ? '<span class="tc-new">Nouveau !</span>' : '')
     + (refOf(p) ? '<span class="tc-ref">N° ' + escapeHtml(refOf(p)) + '</span>' : '')
     + '<div class="tc-product-visual">' + imgHtml + '</div>'
-    + (brandOf(p) ? '<div class="tc-brand">' + escapeHtml(brandOf(p)) + '</div>' : '')
+    + (brandOf(p) || isNew(p) ? '<div class="tc-line"><span class="tc-brand">' + escapeHtml(brandOf(p)) + '</span>' + (isNew(p) ? '<span class="tc-new">Nouveau !</span>' : '') + '</div>' : '')
     + '<h3 class="tc-card-name">' + name + '</h3>'
     + (flavor ? '<div class="tc-flavor">' + flavor + '</div>' : '')
     + (meta.length ? '<div class="tc-meta">' + meta.join(' · ') + '</div>' : '')
@@ -337,7 +352,7 @@ function uneHtml(p) {
     + '</figure>'
     + '<div class="une-text">'
     + '<div class="une-kicker">À la une · ' + escapeHtml(p.category_name || '') + (isNew(p) ? ' <span class="une-new">Nouveau !</span>' : '') + '</div>'
-    + (brandOf(p) ? '<div class="une-brand">' + escapeHtml(brandOf(p)) + '</div>' : '')
+    + (brandUnlessCat(p) ? '<div class="une-brand">' + escapeHtml(brandUnlessCat(p)) + '</div>' : '')
     + '<h2 class="une-title">' + escapeHtml(p.name || '') + '</h2>'
     + (flavor ? '<div class="une-deck">' + escapeHtml(flavor) + '</div>' : '')
     + (desc ? '<p class="une-body">' + escapeHtml(desc) + '</p>' : '')
@@ -474,7 +489,7 @@ function showDetail(id, sourceCard) {
   + '  <button class="dt-close" onclick="closeDetail()" aria-label="Fermer">✕</button>'
   + (p.category_name ? '<div class="dt-cat">' + escapeHtml(p.category_name) + '</div>' : '')
   + '  <h2 class="dt-hname">' + escapeHtml(p.name || '') + '</h2>'
-  + (brandOf(p) || refOf(p) || p.size ? '<div class="dt-hbrand">' + [refOf(p) ? '<span class="dt-ref">N° ' + escapeHtml(refOf(p)) + '</span>' : '', brandOf(p) ? '<b>' + escapeHtml(brandOf(p)) + '</b>' : '', escapeHtml(p.size || '')].filter(Boolean).join(' · ') + '</div>' : '')
+  + (brandUnlessCat(p) || refOf(p) || sizeOf(p) ? '<div class="dt-hbrand">' + [refOf(p) ? '<span class="dt-ref">N° ' + escapeHtml(refOf(p)) + '</span>' : '', brandUnlessCat(p) ? '<b>' + escapeHtml(brandUnlessCat(p)) + '</b>' : '', escapeHtml(sizeOf(p))].filter(Boolean).join(' · ') + '</div>' : '')
   +    imgHtml
   + (flavorTags ? '<div class="dt-tags">' + flavorTags + '</div>' : '')
   +    ytHtml

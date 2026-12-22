@@ -158,6 +158,12 @@ function ensureSchema(PDO $pdo): void {
     } catch (PDOException $e) {
         // Ne jamais faire tomber le site pour ça.
     }
+
+    // Mise à jour unique des textes (descriptions manquantes, nom de rubrique)
+    if (is_file(__DIR__ . '/db/maj_2026_12.php')) {
+        require_once __DIR__ . '/db/maj_2026_12.php';
+        majDecembre2026($pdo);
+    }
 }
 
 function getDB(): PDO {
