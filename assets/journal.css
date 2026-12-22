@@ -221,7 +221,8 @@ img { display: block; max-width: 100%; }
   border-top: 1px dashed var(--ink);
   padding-top: 8px; margin-top: auto;
 }
-.tc-card-name + .tc-row, .tc-flavor + .tc-row, .tc-meta + .tc-row { margin-top: 10px; }
+/* Prix toujours collé en bas de la carte, aligné sur toute la rangée ; 10 px minimum au-dessus */
+.tc-card > :nth-last-child(2) { margin-bottom: 10px; }
 .tc-price { font-family: var(--head); font-size: 23px; color: var(--red); }
 .tc-more { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--red); white-space: nowrap; }
 .tc-card:hover .tc-more { text-decoration: underline; }
